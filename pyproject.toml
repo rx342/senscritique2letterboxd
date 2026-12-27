@@ -4,7 +4,7 @@ version = "0.5.5"
 description = "Export your SensCritique data to Letterboxd"
 authors = [ { name = "rx342" } ]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11.5"
 dependencies = [
     "beautifulsoup4>=4.13.4",
     "questionary>=2.1.0",
