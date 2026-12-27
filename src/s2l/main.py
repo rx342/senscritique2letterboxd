@@ -1,6 +1,9 @@
 from rich import print
 
-from .utils import get_data, get_user_inputs, pretty_table, write_csv
+from libs.interactive import get_user_inputs
+from libs.io import write_csv
+from libs.parse import get_data
+from libs.utils import pretty_table
 
 
 def main():
