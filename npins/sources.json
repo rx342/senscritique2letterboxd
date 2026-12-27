@@ -4,8 +4,8 @@
       "type": "Channel",
       "name": "nixpkgs-unstable",
       "artifact": "nixexprs.tar.xz",
-      "url": "https://releases.nixos.org/nixpkgs/nixpkgs-26.11pre1100667.674a2028661e/nixexprs.tar.xz",
-      "hash": "sha256-GNxqGToDYDZH2M4YeIj5nLPEyljtn3hEdIFY1/JNm0M="
+      "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1152040.dc6ea0273c33/nixexprs.tar.xz",
+      "hash": "sha256-9Dq2kXFTMP0NRAIMPKDtOyJBb7jVfp2XY1SnJJqWc7g="
     },
     "pyproject-build-systems": {
       "type": "Git",
@@ -16,9 +16,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "a17819c85163988e063806ffc4f6d2716bc8ead8",
-      "url": "https://github.com/pyproject-nix/build-system-pkgs/archive/a17819c85163988e063806ffc4f6d2716bc8ead8.tar.gz",
-      "hash": "sha256-mGOkvueuMGSRiD75ccxFzfEvSlIU9ztjFluHMKOtogY="
+      "revision": "bdbc5f8dd2ad6136bb2ccecb14f6ec343965b194",
+      "url": "https://github.com/pyproject-nix/build-system-pkgs/archive/bdbc5f8dd2ad6136bb2ccecb14f6ec343965b194.tar.gz",
+      "hash": "sha256-zBKFTg7tEGApNt+CEKI5+WNNomD5MZqYNBr+r6/Bmdg="
     },
     "pyproject-nix": {
       "type": "Git",
@@ -29,9 +29,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "ddc400a6883b042646d0940e65971bb7f7e96107",
-      "url": "https://github.com/pyproject-nix/pyproject.nix/archive/ddc400a6883b042646d0940e65971bb7f7e96107.tar.gz",
-      "hash": "sha256-vcCAvhtA7hG+/gOge29hYHy7I/dLkIsr5nLx4sFEQic="
+      "revision": "d43f0e74444c1f266c640fc49ce6ce6fb69d33c3",
+      "url": "https://github.com/pyproject-nix/pyproject.nix/archive/d43f0e74444c1f266c640fc49ce6ce6fb69d33c3.tar.gz",
+      "hash": "sha256-NUMabnvaL/0Ah9WM9pBMXEp+dQjMSYjezZ/fNjXouLQ="
     },
     "uv2nix": {
       "type": "Git",
@@ -42,9 +42,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "0fdaa03ea3c3c16dbb1fe4d69108f07227a4b42d",
-      "url": "https://github.com/pyproject-nix/uv2nix/archive/0fdaa03ea3c3c16dbb1fe4d69108f07227a4b42d.tar.gz",
-      "hash": "sha256-UWo7wDPi00YXOI1Io7g4vGKuCSPJ863kHJVDzsgqtoM="
+      "revision": "c361746c7d630d98b972378290547c8d35542a7a",
+      "url": "https://github.com/pyproject-nix/uv2nix/archive/c361746c7d630d98b972378290547c8d35542a7a.tar.gz",
+      "hash": "sha256-3CE1CEwprYlHRlRVkXDkhqec0jjF9Cti7tdk8vVDsCM="
     }
   },
   "version": 8
