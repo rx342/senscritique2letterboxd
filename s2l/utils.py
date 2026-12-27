@@ -1,4 +1,5 @@
 import csv
+import datetime as dt
 import json
 from time import sleep
 
@@ -7,6 +8,28 @@ import requests
 from rich import print
 from rich.progress import Progress, track
 from rich.table import Table
+
+
+def valid_date(d: str) -> bool:
+    """Check if a string is a valid date
+
+    Parameters
+    ----------
+    d : str
+        String date to test
+
+    Returns
+    -------
+    bool
+        True if valid else False
+
+    """
+    try:
+        dt.datetime.fromisoformat(d)
+    except ValueError:
+        return False
+
+    return True
 
 
 def get_review(review_url: str, user_agent: str) -> str:
@@ -93,6 +116,8 @@ def get_data_batch(
          Dictionary containing formatted results from the request
 
     """
+
+    timezone = dt.datetime.now().astimezone().tzinfo
 
     if universe == "movie":
         int_univ = 1
@@ -221,12 +246,13 @@ def get_data_batch(
         if action == "DONE":
             date = x["otherUserInfos"]["dateDone"]
 
-            if date is None:
-                date = ""
+            if date is None or not valid_date(date):
+                date_str = ""
             else:
-                date = str(date).split("T")[0]
+                date_tz = dt.datetime.fromisoformat(date).astimezone(timezone)
+                date_str = date_tz.strftime("%Y-%m-%d")
 
-            item.update({"WatchedDate": date})
+            item.update({"WatchedDate": date_str})
 
             if add_review:
                 if x["otherUserInfos"]["isReviewed"]:

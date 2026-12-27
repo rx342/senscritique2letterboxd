@@ -1,6 +1,24 @@
 import pytest
 
 
+def test_valid_date():
+    import random
+
+    from s2l.utils import valid_date
+
+    for _ in range(100):
+        day = random.randint(1, 27)
+        month = random.randint(1, 12)
+        year = random.randint(0, 2050)
+        assert valid_date(f"{year:04}-{month:02}-{day:02}")
+
+    for _ in range(100):
+        month = random.randint(1, 12)
+        year = random.randint(0, 2050)
+        assert not valid_date(f"{year:04}-{month:02}-00")
+        assert not valid_date(f"{year:04}-{month:02}-32")
+
+
 def test_get_data_batch():
     from s2l.utils import get_data_batch
 
