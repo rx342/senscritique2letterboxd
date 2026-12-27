@@ -60,14 +60,14 @@ def get_review(review_url: str, user_agent: str) -> str:
     return result
 
 
-def get_data_batch(
+def send_post(
     username: str,
     user_agent: str,
-    offset: int = 0,
-    add_review: bool = False,
-    universe: str = "movie",
-    action: str = "DONE",
-) -> dict[str, object]:
+    offset: int,
+    add_review: bool,
+    universe: str,
+    action: str,
+) -> dict:
     """Send POST request
 
     Parameters
@@ -84,17 +84,13 @@ def get_data_batch(
         "movie" or "tvShow"
     action : str
         "DONE" or "WISH"
+
     Returns
     -------
-    dict[str, object]
-         Dictionary containing formatted results from the request
+    dict
+         Dictionary containing the result from the POST request
 
     """
-
-    from libs.date import valid_date
-
-    timezone = dt.datetime.now().astimezone().tzinfo
-
     if universe == "movie":
         int_univ = 1
     elif universe == "tvShow":
@@ -202,7 +198,47 @@ def get_data_batch(
         },
     )
 
-    d = json.loads(x.text)
+    result = json.loads(x.text)
+    return result
+
+
+def get_data_batch(
+    username: str,
+    user_agent: str,
+    offset: int = 0,
+    add_review: bool = False,
+    universe: str = "movie",
+    action: str = "DONE",
+) -> dict[str, object]:
+    """Send POST request and parse its result
+
+    Parameters
+    ----------
+    username : str
+        Senscritique username
+    user_agent : str
+        User agent
+    offset : int
+        Offset value
+    add_review : bool
+        Add review
+    universe : str
+        "movie" or "tvShow"
+    action : str
+        "DONE" or "WISH"
+
+    Returns
+    -------
+    dict[str, object]
+         Dictionary containing formatted results from the request
+
+    """
+
+    from libs.date import valid_date
+
+    timezone = dt.datetime.now().astimezone().tzinfo
+    d = send_post(username, user_agent, offset, add_review, universe, action)
+
     if d["data"]["user"] is None:
         raise ValueError(f"Member named `{username}` does not exist")
 
