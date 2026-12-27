@@ -70,7 +70,7 @@ jobs:
         run: uv sync --locked --all-extras --dev
 
       - name: pytest
-        run: uv run pytest
+        run: uv run pytest --exitfirst
 
   uv-build:
     name: Build with UV (${{ matrix.runner}}, python ${{ matrix.python-version }})
