@@ -1,9 +1,12 @@
 import datetime as dt
 import json
+import logging
 from time import sleep
 
 import requests
 from rich.progress import Progress
+
+logger = logging.getLogger(__name__)
 
 
 def get_review(review_url: str, user_agent: str) -> str:
@@ -199,6 +202,7 @@ def send_post(
     )
 
     result = json.loads(x.text)
+    logger.debug(f"POST result: {result}")
     return result
 
 
@@ -280,6 +284,7 @@ def get_data_batch(
         "num_total": collection["total"],
         "collection": items,
     }
+    logger.debug(f"Batch processed: {results}")
 
     return results
 

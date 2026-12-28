@@ -1,7 +1,9 @@
+import logging
 from importlib.metadata import version
 from pathlib import Path
 
 from rich import print
+from rich.logging import RichHandler
 
 from s2l.libs.interactive import get_user_inputs
 from s2l.libs.io import write_csv
@@ -60,7 +62,16 @@ def main():
     )
     p_args = parser.parse_args()
 
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(message)s",
+        datefmt="[%X]",
+        handlers=[RichHandler()],
+    )
+    logger = logging.getLogger(__name__)
+
     if p_args.interactive:
+        logger.debug("Interactive mode")
         user_inputs = get_user_inputs()
         item_action = "WISH" if user_inputs["watchlist"] else "DONE"
         universes = ["movie", "tvShow"] if user_inputs["tv"] else ["movie"]
@@ -76,6 +87,13 @@ def main():
         username = p_args.username
         add_reviews = p_args.add_reviews
         delay = p_args.delay
+
+    logger.debug(f"Item: {item_action}")
+    logger.debug(f"Universes: {universes}")
+    logger.debug(f"Username: {username}")
+    logger.debug(f"Reviews: {add_reviews}")
+    logger.debug(f"User agent: {p_args.user_agent}")
+    logger.debug(f"Delay: {delay}sec")
 
     results = []
 
