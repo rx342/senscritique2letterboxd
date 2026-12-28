@@ -15,13 +15,16 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--version", "-v", action="version", version=version("s2l"))
     parser.add_argument(
-        "--interactive", "-i", action="store_true", help="Interactive mode"
+        "--interactive",
+        "-i",
+        action=argparse.BooleanOptionalAction,
+        help="Interactive mode",
     )
     parser.add_argument(
         "--username", "-u", type=str, default=None, help="Your username"
     )
     parser.add_argument(
-        "--add_tv", default=False, action="store_true", help="Add TV shows"
+        "--add_tv", action=argparse.BooleanOptionalAction, help="Add TV shows"
     )
     parser.add_argument(
         "--output",
@@ -32,12 +35,13 @@ def main():
         help="Output CSV path",
     )
     parser.add_argument(
-        "--add_reviews", default=False, action="store_true", help="Add reviews or not"
+        "--add_reviews",
+        action=argparse.BooleanOptionalAction,
+        help="Add reviews",
     )
     parser.add_argument(
         "--watchlist_only",
-        default=False,
-        action="store_true",
+        action=argparse.BooleanOptionalAction,
         help="Extract only watchlist items",
     )
     parser.add_argument(
