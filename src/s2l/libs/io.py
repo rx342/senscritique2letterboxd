@@ -1,7 +1,10 @@
 import csv
+import logging
 from pathlib import Path
 
 from rich.progress import track
+
+logger = logging.getLogger(__name__)
 
 
 def write_csv(path: Path, data: list[dict[str, str]], limit: int = 1900):
@@ -38,3 +41,5 @@ def write_csv(path: Path, data: list[dict[str, str]], limit: int = 1900):
 
                 for elem in data[(i - 1) * limit : i * limit]:
                     writer.writerow(elem)
+
+                logger.debug(f"Wrote into {output_path}")
