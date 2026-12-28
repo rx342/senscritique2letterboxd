@@ -1,3 +1,5 @@
+from importlib.metadata import version
+
 from rich import print
 
 from s2l.libs.interactive import get_user_inputs
@@ -10,6 +12,7 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser()
+    parser.add_argument("--version", "-v", action="version", version=version("s2l"))
     parser.add_argument(
         "--interactive", "-i", action="store_true", help="Interactive mode"
     )
