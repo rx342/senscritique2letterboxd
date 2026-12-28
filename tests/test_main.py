@@ -1,5 +1,5 @@
 def test_movies_with_reviews():
-    from libs.parse import get_data
+    from s2l.libs.parse import get_data
 
     item_action = "DONE"
     universes = ["movie"]
@@ -12,7 +12,7 @@ def test_movies_with_reviews():
 
 
 def test_movies_and_tvshows_with_reviews():
-    from libs.parse import get_data
+    from s2l.libs.parse import get_data
 
     item_action = "DONE"
     universes = ["movie", "tvShow"]
@@ -25,7 +25,7 @@ def test_movies_and_tvshows_with_reviews():
 
 
 def test_watchlist_movies():
-    from libs.parse import get_data
+    from s2l.libs.parse import get_data
 
     item_action = "WISH"
     universes = ["movie"]
@@ -38,7 +38,7 @@ def test_watchlist_movies():
 
 
 def test_watchlist_movies_and_tvshows():
-    from libs.parse import get_data
+    from s2l.libs.parse import get_data
 
     item_action = "WISH"
     universes = ["movie", "tvShow"]

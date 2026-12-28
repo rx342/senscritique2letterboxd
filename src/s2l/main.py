@@ -1,9 +1,9 @@
 from rich import print
 
-from libs.interactive import get_user_inputs
-from libs.io import write_csv
-from libs.parse import get_data
-from libs.utils import pretty_table
+from s2l.libs.interactive import get_user_inputs
+from s2l.libs.io import write_csv
+from s2l.libs.parse import get_data
+from s2l.libs.utils import pretty_table
 
 
 def main():

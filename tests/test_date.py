@@ -1,7 +1,7 @@
 def test_valid_date():
     import random
 
-    from libs.date import valid_date
+    from s2l.libs.date import valid_date
 
     for _ in range(100):
         day = random.randint(1, 27)
