@@ -79,13 +79,3 @@ s2l --username {USERNAME} --output watchlist.csv --watchlist_only
 ```
 
 </details>
-
-## Development
-
-You can spawn a shell with all dependencies with the following method
-
-```bash
-uv venv
-```
-
-If you use `nix`, we provide the `uv` package to increase reproducibility.
