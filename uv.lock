@@ -341,7 +341,7 @@ wheels = [
 
 [[package]]
 name = "s2l"
-version = "0.5.5"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
