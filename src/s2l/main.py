@@ -16,12 +16,15 @@ def main():
     parser.add_argument(
         "--interactive", "-i", action="store_true", help="Interactive mode"
     )
-    parser.add_argument("--username", type=str, default=None, help="Your username")
+    parser.add_argument(
+        "--username", "-u", type=str, default=None, help="Your username"
+    )
     parser.add_argument(
         "--add_tv", default=False, action="store_true", help="Add TV shows"
     )
     parser.add_argument(
         "--output",
+        "-o",
         type=str,
         required=False,
         default="output.csv",
@@ -45,6 +48,7 @@ def main():
     )
     parser.add_argument(
         "--delay",
+        "-d",
         type=float,
         default=5,
         help="Number of seconds to wait between each batch download to avoid rate limit",
