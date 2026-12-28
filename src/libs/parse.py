@@ -1,35 +1,9 @@
-import csv
 import datetime as dt
 import json
 from time import sleep
 
-import questionary
 import requests
-from rich import print
-from rich.progress import Progress, track
-from rich.table import Table
-
-
-def valid_date(d: str) -> bool:
-    """Check if a string is a valid date
-
-    Parameters
-    ----------
-    d : str
-        String date to test
-
-    Returns
-    -------
-    bool
-        True if valid else False
-
-    """
-    try:
-        dt.datetime.fromisoformat(d)
-    except ValueError:
-        return False
-
-    return True
+from rich.progress import Progress
 
 
 def get_review(review_url: str, user_agent: str) -> str:
@@ -86,14 +60,14 @@ def get_review(review_url: str, user_agent: str) -> str:
     return result
 
 
-def get_data_batch(
+def send_post(
     username: str,
     user_agent: str,
-    offset: int = 0,
-    add_review: bool = False,
-    universe: str = "movie",
-    action: str = "DONE",
-) -> dict[str, object]:
+    offset: int,
+    add_review: bool,
+    universe: str,
+    action: str,
+) -> dict:
     """Send POST request
 
     Parameters
@@ -110,15 +84,13 @@ def get_data_batch(
         "movie" or "tvShow"
     action : str
         "DONE" or "WISH"
+
     Returns
     -------
-    dict[str, object]
-         Dictionary containing formatted results from the request
+    dict
+         Dictionary containing the result from the POST request
 
     """
-
-    timezone = dt.datetime.now().astimezone().tzinfo
-
     if universe == "movie":
         int_univ = 1
     elif universe == "tvShow":
@@ -226,7 +198,47 @@ def get_data_batch(
         },
     )
 
-    d = json.loads(x.text)
+    result = json.loads(x.text)
+    return result
+
+
+def get_data_batch(
+    username: str,
+    user_agent: str,
+    offset: int = 0,
+    add_review: bool = False,
+    universe: str = "movie",
+    action: str = "DONE",
+) -> dict[str, object]:
+    """Send POST request and parse its result
+
+    Parameters
+    ----------
+    username : str
+        Senscritique username
+    user_agent : str
+        User agent
+    offset : int
+        Offset value
+    add_review : bool
+        Add review
+    universe : str
+        "movie" or "tvShow"
+    action : str
+        "DONE" or "WISH"
+
+    Returns
+    -------
+    dict[str, object]
+         Dictionary containing formatted results from the request
+
+    """
+
+    from libs.date import valid_date
+
+    timezone = dt.datetime.now().astimezone().tzinfo
+    d = send_post(username, user_agent, offset, add_review, universe, action)
+
     if d["data"]["user"] is None:
         raise ValueError(f"Member named `{username}` does not exist")
 
@@ -303,15 +315,6 @@ def get_data(
         List of all formatted results
 
     """
-    """
-    Send POST request
-
-    :username: Senscritique username
-    :user_agent: User agent
-    :universe: 'movie' or 'tvShow'
-    :add_review: Add review
-    :action: 'DONE' or 'WISH'
-    """
 
     results = []
     offset = 0
@@ -341,183 +344,3 @@ def get_data(
             progress.update(task, advance=len_data)
 
     return results
-
-
-def write_csv(path: str, data: list[dict[str, str]], limit: int = 1900):
-    """Write the CSV
-
-    Parameters
-    ----------
-    path : str
-        Output path
-    data : list[dict[str, str]]
-        List of dictionaries containing the data
-    limit : int
-        Letterboxd has a limit of 1900 movies
-
-    """
-
-    if len(data) > 0:
-        labels = data[0].keys()
-        num_elements = len(data)
-        parts = num_elements // limit
-
-        for i in track(range(1, parts + 2), "Writing CSV parts"):
-            if parts == 0:
-                output_path = path
-            else:
-                output_path = path.replace(".csv", f"_{i}.csv")
-
-            with open(output_path, "w", encoding="utf-8-sig") as f:
-                writer = csv.DictWriter(f, fieldnames=labels)
-                writer.writeheader()
-
-                for elem in data[(i - 1) * limit : i * limit]:
-                    writer.writerow(elem)
-
-
-def pretty_table(
-    data: list[dict[str, str]], num_elements: int = 5, lim_review: int = 70
-):
-    """Pretty print table with `rich`
-
-    Parameters
-    ----------
-    data : list[dict[str, str]]
-        List of dictionaries containing the data
-    num_elements : int
-        Number of elements to print
-    lim_review : int
-        Number of maximal characters in the review
-
-    """
-
-    if len(data):
-        add_watched_date = False
-        add_review = False
-
-        table = Table(title=f"{num_elements} last elements", show_header=True)
-        table.add_column("Title")
-        table.add_column("Date")
-        table.add_column("Rating")
-
-        add_watched_date = "WatchedDate" in data[0]
-        if add_watched_date:
-            table.add_column("Watched")
-        add_review = "Review" in data[0]
-        if add_review:
-            table.add_column("Review")
-
-        for x in data[:num_elements]:
-            items = [x["Title"], x["Year"], x["Rating10"]]
-
-            if add_watched_date:
-                items.append(x["WatchedDate"])
-            if add_review:
-                review = x["Review"]
-                if len(review) > lim_review:
-                    short_review = review[:lim_review] + "..."
-                else:
-                    short_review = review
-
-                items.append(short_review)
-
-            table.add_row(*items)
-
-        print(table)
-
-
-def ask_username() -> str:
-    """Ask username
-
-    Returns
-    -------
-    str
-        username
-
-    """
-    username = questionary.text("What is your username?").ask()
-    return username
-
-
-def ask_delay() -> float:
-    """Ask delay
-
-    Returns
-    -------
-    float
-        delay
-
-    """
-
-    def is_number(x):
-        try:
-            float(x)
-            return True
-        except ValueError:
-            return False
-
-    delay = questionary.text(
-        "Delay in seconds between each batch download (to avoid rate limit)?",
-        default="5",
-        validate=is_number,
-    ).ask()
-    return float(delay)
-
-
-def ask_watchlist() -> bool:
-    """Ask the user if they want to only export watchlist
-
-    Returns
-    -------
-    bool
-        Returns True if only export watchlist, else False
-
-    """
-    answer = questionary.confirm(
-        "Do you want to only export watchlist?", default=False
-    ).ask()
-    return answer
-
-
-def ask_additional_options() -> dict[str, bool]:
-    """Ask the user additional options
-
-    Returns
-    -------
-    dict[str, bool]
-        Dictionary containing user queries
-
-    """
-    selected = questionary.checkbox(
-        "Do you want to add the following?",
-        choices=["TV shows", "Reviews"],
-    ).ask()
-
-    result = {"tv": False, "reviews": False}
-    for s in selected:
-        if s == "TV shows":
-            result["tv"] = True
-        if s == "Reviews":
-            result["reviews"] = True
-
-    return result
-
-
-def get_user_inputs() -> dict[str, object]:
-    """Ask the user what they want
-
-    Returns
-    -------
-    dict[str, object]
-        Formatted results
-
-    """
-    result: dict[str, object] = {
-        "username": ask_username(),
-        "watchlist": ask_watchlist(),
-        "delay": ask_delay(),
-    }
-    result.update(ask_additional_options())
-
-    return result

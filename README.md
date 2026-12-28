@@ -14,20 +14,10 @@ Supports: <b>watched</b> items (with <i>ratings</i>, <i>watched date</i>, <i>rev
 
 ## Installation
 
-### Pip
-
 Install the package with:
 
 ```bash
-pip install s2l
-```
-
-### Nix
-
-You can build it with `nix` by cloning this repository
-
-```bash
-nix-build --attr s2l
+pipx install s2l
 ```
 
 ## Usage
@@ -42,11 +32,17 @@ nix-build --attr s2l
 | `--user_agent`       | `str`   | `"Mozilla/5.0"` | **Optional**: User agent to use when request                                                                                                                          |
 | `--delay`            | `float` | `5`             | **Optional**: Number of seconds to wait between each batch download to avoid rate limit (decrease for a faster execution, increase to make sure you avoid rate limit) |
 
-### Interactive mode (recommended)
+The simplest and recommended usage is to run the following command
 
 ```bash
-s2l -i
+s2l --interactive
 ```
+
+Once it's done, just [import](https://letterboxd.com/import/) your CSV ✨.
+
+<details>
+<summary>If you want to use the Command-line interface (CLI) instead, read the following.
+</summary>
 
 ### CLI
 
@@ -80,20 +76,14 @@ To export the movies you _want_ to watch (named "Watchlist" on Letterboxd):
 s2l --username {USERNAME} --output watchlist.csv --watchlist_only
 ```
 
-And [import](https://letterboxd.com/import/) your CSV ✨.
+</details>
 
 ## Development
 
 You can spawn a shell with all dependencies with the following method
 
-### uv
-
 ```bash
 uv venv
 ```
 
-### Nix
-
-```bash
-nix-shell
-```
+If you use `nix`, we provide the `uv` package to increase reproducibility.

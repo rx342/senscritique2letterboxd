@@ -6,45 +6,6 @@
       "artifact": "nixexprs.tar.xz",
       "url": "https://releases.nixos.org/nixpkgs/nixpkgs-27.05pre1152040.dc6ea0273c33/nixexprs.tar.xz",
       "hash": "sha256-9Dq2kXFTMP0NRAIMPKDtOyJBb7jVfp2XY1SnJJqWc7g="
-    },
-    "pyproject-build-systems": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "pyproject-nix",
-        "repo": "build-system-pkgs"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "bdbc5f8dd2ad6136bb2ccecb14f6ec343965b194",
-      "url": "https://github.com/pyproject-nix/build-system-pkgs/archive/bdbc5f8dd2ad6136bb2ccecb14f6ec343965b194.tar.gz",
-      "hash": "sha256-zBKFTg7tEGApNt+CEKI5+WNNomD5MZqYNBr+r6/Bmdg="
-    },
-    "pyproject-nix": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "pyproject-nix",
-        "repo": "pyproject.nix"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "d43f0e74444c1f266c640fc49ce6ce6fb69d33c3",
-      "url": "https://github.com/pyproject-nix/pyproject.nix/archive/d43f0e74444c1f266c640fc49ce6ce6fb69d33c3.tar.gz",
-      "hash": "sha256-NUMabnvaL/0Ah9WM9pBMXEp+dQjMSYjezZ/fNjXouLQ="
-    },
-    "uv2nix": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "pyproject-nix",
-        "repo": "uv2nix"
-      },
-      "branch": "master",
-      "submodules": false,
-      "revision": "c361746c7d630d98b972378290547c8d35542a7a",
-      "url": "https://github.com/pyproject-nix/uv2nix/archive/c361746c7d630d98b972378290547c8d35542a7a.tar.gz",
-      "hash": "sha256-3CE1CEwprYlHRlRVkXDkhqec0jjF9Cti7tdk8vVDsCM="
     }
   },
   "version": 8
