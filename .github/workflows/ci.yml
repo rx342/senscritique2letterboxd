@@ -95,9 +95,13 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
-      - name: Install the project
-        run: uv sync --locked
+      - name: Build the project
+        run: uv build
+
+      - name: Install with pip
+        run: pip install ./dist/*.whl
 
       - name: Run s2l
         run: |
-          uv run s2l --help
+          s2l --version
+          s2l --help

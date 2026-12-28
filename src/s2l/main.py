@@ -1,3 +1,6 @@
+from importlib.metadata import version
+from pathlib import Path
+
 from rich import print
 
 from s2l.libs.interactive import get_user_inputs
@@ -10,18 +13,22 @@ def main():
     import argparse
 
     parser = argparse.ArgumentParser()
+    parser.add_argument("--version", "-v", action="version", version=version("s2l"))
     parser.add_argument(
         "--interactive", "-i", action="store_true", help="Interactive mode"
     )
-    parser.add_argument("--username", type=str, default=None, help="Your username")
+    parser.add_argument(
+        "--username", "-u", type=str, default=None, help="Your username"
+    )
     parser.add_argument(
         "--add_tv", default=False, action="store_true", help="Add TV shows"
     )
     parser.add_argument(
         "--output",
-        type=str,
+        "-o",
+        type=Path,
         required=False,
-        default="output.csv",
+        default=Path("output.csv"),
         help="Output CSV path",
     )
     parser.add_argument(
@@ -42,6 +49,7 @@ def main():
     )
     parser.add_argument(
         "--delay",
+        "-d",
         type=float,
         default=5,
         help="Number of seconds to wait between each batch download to avoid rate limit",

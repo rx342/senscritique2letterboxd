@@ -1,14 +1,15 @@
 import csv
+from pathlib import Path
 
 from rich.progress import track
 
 
-def write_csv(path: str, data: list[dict[str, str]], limit: int = 1900):
+def write_csv(path: Path, data: list[dict[str, str]], limit: int = 1900):
     """Write the CSV
 
     Parameters
     ----------
-    path : str
+    path : Path
         Output path
     data : list[dict[str, str]]
         List of dictionaries containing the data
@@ -26,7 +27,10 @@ def write_csv(path: str, data: list[dict[str, str]], limit: int = 1900):
             if parts == 0:
                 output_path = path
             else:
-                output_path = path.replace(".csv", f"_{i}.csv")
+                parent_dir = path.parent
+                output_name = path.name
+                new_name = output_name.replace(".csv", f"_{i}.csv")
+                output_path = parent_dir / new_name
 
             with open(output_path, "w", encoding="utf-8-sig") as f:
                 writer = csv.DictWriter(f, fieldnames=labels)
