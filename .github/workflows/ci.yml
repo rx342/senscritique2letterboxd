@@ -47,7 +47,7 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Nix format
-        run: nix-shell -p nixfmt-tree --run "treefmt --ci"
+        run: nix-shell ./default.nix --attr ci --run "treefmt --ci"
 
   pytest:
     name: Unit tests

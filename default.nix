@@ -14,4 +14,10 @@
       uv
     ];
   };
+
+  ci = pkgs.mkShellNoCC {
+    packages = with pkgs; [
+      nixfmt-tree
+    ];
+  };
 }
