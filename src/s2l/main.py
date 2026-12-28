@@ -60,10 +60,13 @@ def main():
         default=5,
         help="Number of seconds to wait between each batch download to avoid rate limit",
     )
+    parser.add_argument(
+        "--debug", action=argparse.BooleanOptionalAction, help="Enable debug logs"
+    )
     p_args = parser.parse_args()
 
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.DEBUG if p_args.debug else logging.INFO,
         format="%(message)s",
         datefmt="[%X]",
         handlers=[RichHandler()],

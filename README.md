@@ -32,6 +32,7 @@ pipx install s2l
 | `--watchlist_only`   | `bool`  | `False`         | **Optional**: Export watchlist only (unused if interactive mode)                                                                                                      |
 | `--user_agent`       | `str`   | `"Mozilla/5.0"` | **Optional**: User agent to use when request                                                                                                                          |
 | `--delay`/`-d`       | `float` | `5`             | **Optional**: Number of seconds to wait between each batch download to avoid rate limit (decrease for a faster execution, increase to make sure you avoid rate limit) |
+| `--debug`            | `bool`  | `False`         | **Optional**: Enable debug logs                                                                                                                                       |
 
 The simplest and recommended usage is to run the following command
 
