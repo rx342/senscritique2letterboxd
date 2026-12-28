@@ -95,8 +95,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
-      - name: Install the project
-        run: uv sync --locked
+      - name: Build the project
+        run: uv build
 
       - name: Run s2l
         run: |
