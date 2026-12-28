@@ -234,7 +234,7 @@ def get_data_batch(
 
     """
 
-    from libs.date import valid_date
+    from s2l.libs.date import valid_date
 
     timezone = dt.datetime.now().astimezone().tzinfo
     d = send_post(username, user_agent, offset, add_review, universe, action)

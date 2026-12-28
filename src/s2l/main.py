@@ -1,4 +1,5 @@
 from importlib.metadata import version
+from pathlib import Path
 
 from rich import print
 
@@ -25,9 +26,9 @@ def main():
     parser.add_argument(
         "--output",
         "-o",
-        type=str,
+        type=Path,
         required=False,
-        default="output.csv",
+        default=Path("output.csv"),
         help="Output CSV path",
     )
     parser.add_argument(
