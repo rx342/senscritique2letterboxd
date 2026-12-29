@@ -268,15 +268,12 @@ def get_data_batch(
 
     """
 
-    from zoneinfo import ZoneInfo
-
-    from s2l.libs.date import valid_date
+    from s2l.libs.date import convert_date, valid_date
 
     timezone_name = dt.datetime.now().astimezone().tzname()
     if timezone_name is None:
         raise ValueError("Timezone name is `None`.")
 
-    timezone = ZoneInfo(key=timezone_name)
     d = send_post(username, user_agent, offset, add_review, universe, action)
 
     if d["data"]["user"] is None:
@@ -301,7 +298,7 @@ def get_data_batch(
             if date is None or not valid_date(date):
                 date_str = ""
             else:
-                date_tz = dt.datetime.fromisoformat(date).astimezone(timezone)
+                date_tz = convert_date(date, timezone_name)
                 date_str = date_tz.strftime("%Y-%m-%d")
 
             item.update({"WatchedDate": date_str})
