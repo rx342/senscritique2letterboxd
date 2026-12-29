@@ -19,6 +19,27 @@ class ParsedReview:
     content: Tag | None
 
 
+@dataclass
+class ParsedMovie:
+    title: str
+    year: int
+    rating: int
+    watched_date: str | None = None
+    review: str | None = None
+
+
+@dataclass
+class ParsedBatch:
+    num_total: int
+    collection: list[ParsedMovie]
+
+
+@dataclass
+class ParsedCollection:
+    num_total: int
+    collection: list[ParsedMovie]
+
+
 def get_review(review_url: str, user_agent: str) -> ParsedReview:
     """Return the HTML review
 
@@ -239,7 +260,7 @@ def get_data_batch(
     universe: str,
     offset: int,
     user_agent: str,
-) -> dict[str, object]:
+) -> ParsedBatch:
     """Send POST request and parse its result
 
     Parameters
@@ -255,8 +276,8 @@ def get_data_batch(
 
     Returns
     -------
-    dict[str, object]
-         Dictionary containing formatted results from the request
+    ParsedBatch
+         Object containing formatted results from the request
 
     """
 
@@ -274,42 +295,33 @@ def get_data_batch(
     collection = d["data"]["user"]["collection"]
 
     if collection["total"] == 0:
-        return {"num_total": 0, "collection": []}
+        return ParsedBatch(0, [])
 
     items = []
     for x in collection["products"]:
-        item = {
-            "Title": x["originalTitle"] if x["originalTitle"] else x["title"],
-            "Year": str(x["yearOfProduction"]),
-            "Rating10": str(x["otherUserInfos"]["rating"]),
-        }
+        title = x["originalTitle"] if x["originalTitle"] else x["title"]
+        year = x["yearOfProduction"]
+        rating = x["otherUserInfos"]["rating"]
+        watched_date = None
+        review = None
 
         if user_prefs.action == "DONE":
             date = x["otherUserInfos"]["dateDone"]
 
-            if date is None or not valid_date(date):
-                date_str = ""
-            else:
+            if date and valid_date(date):
                 date_tz = convert_date(date, timezone_name)
-                date_str = date_tz.strftime("%Y-%m-%d")
+                watched_date = date_tz.strftime("%Y-%m-%d")
 
-            item.update({"WatchedDate": date_str})
+            if user_prefs.reviews and x["otherUserInfos"]["isReviewed"]:
+                review_url = x["otherUserInfos"]["review"]["url"]
+                review = process_review(get_review(review_url, user_agent))
 
-            if user_prefs.reviews:
-                if x["otherUserInfos"]["isReviewed"]:
-                    review_url = x["otherUserInfos"]["review"]["url"]
-                    review = get_review(review_url, user_agent)
-                    processed_review = process_review(review)
-                    item.update({"Review": processed_review})
-                else:
-                    item.update({"Review": ""})
+        items.append(ParsedMovie(title, year, rating, watched_date, review))
 
-        items.append(item)
-
-    results = {
-        "num_total": collection["total"],
-        "collection": items,
-    }
+    results = ParsedBatch(
+        collection["total"],
+        items,
+    )
     logger.debug(f"Batch processed: {results}")
 
     return results
@@ -319,7 +331,7 @@ def get_data(
     user_prefs: UserPrefs,
     universe: str,
     user_agent: str,
-) -> list[dict[str, object]]:
+) -> list[ParsedMovie]:
     """Send POST request
 
     Parameters
@@ -333,8 +345,8 @@ def get_data(
 
     Returns
     -------
-    list[dict[str, object]]
-        List of all formatted results
+    list[ParsedMovie]
+        List of all parsed movies
 
     """
 
@@ -342,9 +354,10 @@ def get_data(
     offset = 0
     data = get_data_batch(user_prefs, universe, offset, user_agent)
     sleep(user_prefs.delay)
-    num_total = data["num_total"]
-    len_data = len(data["collection"])  # type: ignore
-    results += data["collection"]  # type: ignore
+
+    num_total = data.num_total
+    len_data = len(data.collection)
+    results += data.collection
     offset += len_data
 
     str_el = "films" if universe == "movie" else "TV shows"
@@ -352,14 +365,14 @@ def get_data(
     with Progress() as progress:
         task = progress.add_task(
             f"Collecting [bold violet]{str_el}[/bold violet]",
-            total=num_total,  # type: ignore
+            total=num_total,
         )
-        while offset < num_total:  # type: ignore
+        while offset < num_total:
             data = get_data_batch(user_prefs, universe, offset, user_agent)
             sleep(user_prefs.delay)
 
-            len_data = len(data["collection"])  # type: ignore
-            results += data["collection"]
+            len_data = len(data.collection)
+            results += data.collection
             offset += len_data
             progress.update(task, advance=len_data)
 

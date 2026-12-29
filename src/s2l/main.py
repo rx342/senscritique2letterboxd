@@ -108,7 +108,7 @@ def main():
 
     if len(results) > 0:
         print(f"[bold green]Done:[/bold green] found {len(results)} elements!")
-        pretty_table(results, num_elements=5, lim_review=70)
+        pretty_table(results, num_elements=5, limit_review=70)
         write_csv(p_args.output, results)
     else:
         print(f"[bold red]Done:[/bold red] found {len(results)} element :(")
