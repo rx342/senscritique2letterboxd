@@ -4,12 +4,13 @@ import logging
 from time import sleep
 
 import requests
+from bs4 import Tag
 from rich.progress import Progress
 
 logger = logging.getLogger(__name__)
 
 
-def get_review(review_url: str, user_agent: str) -> str:
+def get_review(review_url: str, user_agent: str) -> dict[str, Tag | None]:
     """Return the HTML review
 
     Parameters
@@ -21,12 +22,14 @@ def get_review(review_url: str, user_agent: str) -> str:
 
     Returns
     -------
-    str
-        HTML Review
+    dict[str, Tag]
+        Dictionary containing the title and the content of the review
 
     """
 
     from urllib.request import Request, urlopen
+
+    from bs4 import BeautifulSoup
 
     url = f"https://www.senscritique.com{review_url}"
     logger.debug(f"Review URL: {url}")
@@ -36,7 +39,15 @@ def get_review(review_url: str, user_agent: str) -> str:
     with urlopen(request) as f:
         data = f.read()
 
-    return data
+    soup = BeautifulSoup(data, "html.parser")
+
+    title = soup.find("h1", attrs={"data-testid": "review-title"})
+    logger.debug(f"Review title: {title}")
+
+    content = soup.find("div", attrs={"data-testid": "review-content"})
+    logger.debug(f"Review content: {content}")
+
+    return {"title": title, "content": content}
 
 
 def process_review(review: dict[str, Tag | None]) -> str:
@@ -49,7 +60,7 @@ def process_review(review: dict[str, Tag | None]) -> str:
 
     Parameters
     ----------
-    review : str
+    review : dict[str, Tag | None]
         Review to process
 
     Returns
@@ -58,29 +69,23 @@ def process_review(review: dict[str, Tag | None]) -> str:
         Processed review
 
     """
-    from bs4 import BeautifulSoup, Tag
 
-    soup = BeautifulSoup(review, "html.parser")
     result = ""
 
-    title = soup.find("h1", attrs={"data-testid": "review-title"})
-    logger.debug(f"Review title: {title}")
-
-    if title is not None:
-        title = title.get_text()
+    review_title = review["title"]
+    if review_title is not None:
+        title = review_title.get_text()
         result = f"<b>{title}</b>"
 
-    content = soup.find("div", attrs={"data-testid": "review-content"})
-    logger.debug(f"Review content: {content}")
-
-    if content is not None and isinstance(content, Tag):
-        for elem in content.find_all("br"):
+    review_content = review["content"]
+    if review_content is not None and isinstance(review_content, Tag):
+        for elem in review_content.find_all("br"):
             elem.replace_with(f"\n\n{elem.text}")
 
-        for elem in content.find_all("a", href=True):
+        for elem in review_content.find_all("a", href=True):
             del elem["rel"], elem["target"]
 
-        content = "".join(map(str, content.contents))
+        content = "".join(map(str, review_content.contents))
         result += f"\n\n{content}"
 
     logger.debug(f"Processed review: {result}")
