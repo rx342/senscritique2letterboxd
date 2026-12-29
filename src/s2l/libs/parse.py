@@ -28,37 +28,68 @@ def get_review(review_url: str, user_agent: str) -> str:
 
     from urllib.request import Request, urlopen
 
-    from bs4 import BeautifulSoup, Tag
-
-    result = ""
-
     url = f"https://www.senscritique.com{review_url}"
+    logger.debug(f"Review URL: {url}")
+
     request = Request(url=url, headers={"User-Agent": user_agent})
 
     with urlopen(request) as f:
         data = f.read()
-        soup = BeautifulSoup(data, "html.parser")
+
+    return data
+
+
+def process_review(review: dict[str, Tag | None]) -> str:
+    """Process the review to make it compatible with Letterboxd.
+
+    Specifically:
+        - Convert `<br>` to newlines `\n`
+        - Convert `<strong>` to bold `<b>`
+        - Convert the title `<h1>` to bold `<b>`
+        - Remove `rel` and `target` key for `<a href>`
+
+    Parameters
+    ----------
+    review : str
+        Review to process
+
+    Returns
+    -------
+    str
+        Processed review
+
+    """
+    from bs4 import BeautifulSoup, Tag
+
+    soup = BeautifulSoup(review, "html.parser")
+    result = ""
 
     title = soup.find("h1", attrs={"data-testid": "review-title"})
+    logger.debug(f"Review title: {title}")
+
     if title is not None:
         title = title.get_text()
         result = f"<b>{title}</b>"
 
-    review = soup.find("div", attrs={"data-testid": "review-content"})
-    if review is not None and isinstance(review, Tag):
-        for elem in review.find_all("br"):
-            elem.replace_with("\n\n" + elem.text)
+    content = soup.find("div", attrs={"data-testid": "review-content"})
+    logger.debug(f"Review content: {content}")
 
-        for elem in review.find_all("strong"):
+    if content is not None and isinstance(content, Tag):
+        for elem in content.find_all("br"):
+            elem.replace_with(f"\n\n{elem.text}")
+
+        for elem in content.find_all("strong"):
             new_tag = soup.new_tag("b")
             new_tag.string = elem.get_text()
             elem.replace_with(new_tag)
 
-        for elem in review.find_all("a", href=True):
+        for elem in content.find_all("a", href=True):
             del elem["rel"], elem["target"]
 
-        review = "".join(map(str, review.contents))
-        result += "\n\n" + str(review)
+        content = "".join(map(str, content.contents))
+        result += f"\n\n{content}"
+
+    logger.debug(f"Processed review: {result}")
 
     return result
 
@@ -274,7 +305,8 @@ def get_data_batch(
                 if x["otherUserInfos"]["isReviewed"]:
                     review_url = x["otherUserInfos"]["review"]["url"]
                     review = get_review(review_url, user_agent)
-                    item.update({"Review": review})
+                    processed_review = process_review(review)
+                    item.update({"Review": processed_review})
                 else:
                     item.update({"Review": ""})
 
