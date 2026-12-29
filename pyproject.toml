@@ -10,6 +10,7 @@ dependencies = [
     "questionary>=2.1.0",
     "requests>=2.32.3",
     "rich>=14.0.0",
+    "tzdata>=2026.6",
 ]
 
 [project.urls]
