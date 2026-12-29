@@ -1,5 +1,7 @@
 import pytest
 
+from s2l.libs.parse import ParsedReview
+
 
 def test_process_review():
     """Test `process_review`."""
@@ -14,10 +16,10 @@ def test_process_review():
     expected = '<b>Whatever title that is</b>\n\n<p>That is the first paragraph</p>\n\n<p>This is the second paragraph <a href="https://link.to.review">Lorem ipsum <strong>bold</strong>,</a> the sentence is finished. </p>\n\n<p>Last paragraph in <strong><em>strong italic</em></strong>). </p>'
 
     soup = BeautifulSoup(html, "html.parser")
-    review = {
-        "title": soup.find("h1", attrs={"data-testid": "review-title"}),
-        "content": soup.find("div", attrs={"data-testid": "review-content"}),
-    }
+    review = ParsedReview(
+        soup.find("h1", attrs={"data-testid": "review-title"}),
+        soup.find("div", attrs={"data-testid": "review-content"}),
+    )
 
     output = process_review(review)
     assert output == expected

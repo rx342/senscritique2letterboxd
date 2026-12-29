@@ -1,6 +1,7 @@
 import datetime as dt
 import json
 import logging
+from dataclasses import dataclass
 from time import sleep
 
 import requests
@@ -12,7 +13,13 @@ from s2l.libs.user_prefs import UserPrefs
 logger = logging.getLogger(__name__)
 
 
-def get_review(review_url: str, user_agent: str) -> dict[str, Tag | None]:
+@dataclass
+class ParsedReview:
+    title: Tag | None
+    content: Tag | None
+
+
+def get_review(review_url: str, user_agent: str) -> ParsedReview:
     """Return the HTML review
 
     Parameters
@@ -24,8 +31,8 @@ def get_review(review_url: str, user_agent: str) -> dict[str, Tag | None]:
 
     Returns
     -------
-    dict[str, Tag]
-        Dictionary containing the title and the content of the review
+    ParsedReview
+        Object title and the content of the review
 
     """
 
@@ -49,10 +56,10 @@ def get_review(review_url: str, user_agent: str) -> dict[str, Tag | None]:
     content = soup.find("div", attrs={"data-testid": "review-content"})
     logger.debug(f"Review content: {content}")
 
-    return {"title": title, "content": content}
+    return ParsedReview(title, content)
 
 
-def process_review(review: dict[str, Tag | None]) -> str:
+def process_review(review: ParsedReview) -> str:
     """Process the review to make it compatible with Letterboxd.
 
     Specifically:
@@ -62,7 +69,7 @@ def process_review(review: dict[str, Tag | None]) -> str:
 
     Parameters
     ----------
-    review : dict[str, Tag | None]
+    review : ParsedReview
         Review to process
 
     Returns
@@ -74,20 +81,18 @@ def process_review(review: dict[str, Tag | None]) -> str:
 
     result = ""
 
-    review_title = review["title"]
-    if review_title is not None:
-        title = review_title.get_text()
+    if review.title is not None:
+        title = review.title.get_text()
         result = f"<b>{title}</b>"
 
-    review_content = review["content"]
-    if review_content is not None and isinstance(review_content, Tag):
-        for elem in review_content.find_all("br"):
+    if review.content is not None and isinstance(review.content, Tag):
+        for elem in review.content.find_all("br"):
             elem.replace_with(f"\n\n{elem.text}")
 
-        for elem in review_content.find_all("a", href=True):
+        for elem in review.content.find_all("a", href=True):
             del elem["rel"], elem["target"]
 
-        content = "".join(map(str, review_content.contents))
+        content = "".join(map(str, review.content.contents))
         result += f"\n\n{content}"
 
     logger.debug(f"Processed review: {result}")
