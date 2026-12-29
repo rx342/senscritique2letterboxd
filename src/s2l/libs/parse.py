@@ -7,6 +7,8 @@ import requests
 from bs4 import Tag
 from rich.progress import Progress
 
+from s2l.libs.user_prefs import UserPrefs
+
 logger = logging.getLogger(__name__)
 
 
@@ -94,29 +96,23 @@ def process_review(review: dict[str, Tag | None]) -> str:
 
 
 def send_post(
-    username: str,
-    user_agent: str,
-    offset: int,
-    add_review: bool,
+    user_prefs: UserPrefs,
     universe: str,
-    action: str,
+    offset: int,
+    user_agent: str,
 ) -> dict:
     """Send POST request
 
     Parameters
     ----------
-    username : str
-        Senscritique username
-    user_agent : str
-        User agent
-    offset : int
-        Offset value
-    add_review : bool
-        Add review
+    user_prefs : UserPrefs
+        User preferences
     universe : str
         "movie" or "tvShow"
-    action : str
-        "DONE" or "WISH"
+    offset : int
+        Offset value
+    user_agent : str
+        User agent
 
     Returns
     -------
@@ -131,11 +127,8 @@ def send_post(
     else:
         raise ValueError("`universe` is neither 'movie' nor 'tvShow'")
 
-    if action not in ["DONE", "WISH"]:
-        raise ValueError("`action` is neither 'DONE' nor 'WISH'")
-
     int_univ = 1 if universe == "movie" else 4
-    url = f"https://www.senscritique.com/{username}/collection?universe={int_univ}"
+    url = f"https://www.senscritique.com/{user_prefs.username}/collection?universe={int_univ}"
 
     query = (
         '{"query":"query UserCollection($action: ProductAction, '
@@ -212,10 +205,10 @@ def send_post(
     )
     query += (
         ', "variables":{'
-        f'"action": "{action}", '
+        f'"action": "{user_prefs.action}", '
         f'"offset": {offset}, '
         f'"universe": "{universe}", '
-        f'"username": "{username}"'
+        f'"username": "{user_prefs.username}"'
         "}}"
     )
 
@@ -237,29 +230,23 @@ def send_post(
 
 
 def get_data_batch(
-    username: str,
+    user_prefs: UserPrefs,
+    universe: str,
+    offset: int,
     user_agent: str,
-    offset: int = 0,
-    add_review: bool = False,
-    universe: str = "movie",
-    action: str = "DONE",
 ) -> dict[str, object]:
     """Send POST request and parse its result
 
     Parameters
     ----------
-    username : str
-        Senscritique username
-    user_agent : str
-        User agent
-    offset : int
-        Offset value
-    add_review : bool
-        Add review
+    user_prefs : UserPrefs
+        User preferences
     universe : str
         "movie" or "tvShow"
-    action : str
-        "DONE" or "WISH"
+    offset : int
+        Offset value
+    user_agent : str
+        User agent
 
     Returns
     -------
@@ -274,10 +261,10 @@ def get_data_batch(
     if timezone_name is None:
         raise ValueError("Timezone name is `None`.")
 
-    d = send_post(username, user_agent, offset, add_review, universe, action)
+    d = send_post(user_prefs, universe, offset, user_agent)
 
     if d["data"]["user"] is None:
-        raise ValueError(f"Member named `{username}` does not exist")
+        raise ValueError(f"Member named `{user_prefs.username}` does not exist")
 
     collection = d["data"]["user"]["collection"]
 
@@ -292,7 +279,7 @@ def get_data_batch(
             "Rating10": str(x["otherUserInfos"]["rating"]),
         }
 
-        if action == "DONE":
+        if user_prefs.action == "DONE":
             date = x["otherUserInfos"]["dateDone"]
 
             if date is None or not valid_date(date):
@@ -303,7 +290,7 @@ def get_data_batch(
 
             item.update({"WatchedDate": date_str})
 
-            if add_review:
+            if user_prefs.reviews:
                 if x["otherUserInfos"]["isReviewed"]:
                     review_url = x["otherUserInfos"]["review"]["url"]
                     review = get_review(review_url, user_agent)
@@ -324,29 +311,20 @@ def get_data_batch(
 
 
 def get_data(
-    username: str,
+    user_prefs: UserPrefs,
+    universe: str,
     user_agent: str,
-    universe: str = "movie",
-    add_review: bool = False,
-    action: str = "DONE",
-    delay: float = 5,
 ) -> list[dict[str, object]]:
     """Send POST request
 
     Parameters
     ----------
-    username : str
-        Senscritique username
-    user_agent : str
-        User agent
+    user_prefs : UserPrefs
+        User preferences
     universe : str
         "movie" or "tvShow"
-    add_review : bool
-        Add review
-    action : str
-        "DONE" or "WISH"
-    delay : float
-        Number of seconds to wait between each batch to avoid rate limit
+    user_agent : str
+        User agent
 
     Returns
     -------
@@ -357,8 +335,8 @@ def get_data(
 
     results = []
     offset = 0
-    data = get_data_batch(username, user_agent, offset, add_review, universe, action)
-    sleep(delay)
+    data = get_data_batch(user_prefs, universe, offset, user_agent)
+    sleep(user_prefs.delay)
     num_total = data["num_total"]
     len_data = len(data["collection"])  # type: ignore
     results += data["collection"]  # type: ignore
@@ -372,10 +350,8 @@ def get_data(
             total=num_total,  # type: ignore
         )
         while offset < num_total:  # type: ignore
-            data = get_data_batch(
-                username, user_agent, offset, add_review, universe, action
-            )
-            sleep(delay)
+            data = get_data_batch(user_prefs, universe, offset, user_agent)
+            sleep(user_prefs.delay)
 
             len_data = len(data["collection"])  # type: ignore
             results += data["collection"]

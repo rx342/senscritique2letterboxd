@@ -5,9 +5,10 @@ from pathlib import Path
 from rich import print
 from rich.logging import RichHandler
 
-from s2l.libs.interactive import get_user_inputs
+from s2l.libs.interactive import ask_user
 from s2l.libs.io import write_csv
 from s2l.libs.parse import get_data
+from s2l.libs.user_prefs import UserPrefs
 from s2l.libs.utils import pretty_table
 
 
@@ -75,39 +76,34 @@ def main():
 
     if p_args.interactive:
         logger.debug("Interactive mode")
-        user_inputs = get_user_inputs()
-        item_action = "WISH" if user_inputs["watchlist"] else "DONE"
-        universes = ["movie", "tvShow"] if user_inputs["tv"] else ["movie"]
-        username = user_inputs["username"]
-        add_reviews = user_inputs["reviews"]
-        delay = user_inputs["delay"]
+        user_prefs = ask_user()
     else:
         if p_args.username is None:
             parser.error("--username is required unless --interactive is set.")
 
-        item_action = "WISH" if p_args.watchlist_only else "DONE"
-        universes = ["movie", "tvShow"] if p_args.add_tv else ["movie"]
-        username = p_args.username
-        add_reviews = p_args.add_reviews
-        delay = p_args.delay
+        user_prefs = UserPrefs(
+            p_args.username,
+            p_args.watchlist_only,
+            p_args.delay,
+            p_args.add_tv,
+            p_args.add_reviews,
+        )
 
-    logger.debug(f"Item: {item_action}")
-    logger.debug(f"Universes: {universes}")
-    logger.debug(f"Username: {username}")
-    logger.debug(f"Reviews: {add_reviews}")
+    logger.debug(f"Username: {user_prefs.username}")
+    logger.debug(f"Add TV shows: {user_prefs.tv}")
+    logger.debug(f"Add reviews: {user_prefs.reviews}")
+    logger.debug(f"Watchlist mode: {user_prefs.watchlist}")
+    logger.debug(f"Delay: {user_prefs.delay} sec")
     logger.debug(f"User agent: {p_args.user_agent}")
-    logger.debug(f"Delay: {delay}sec")
 
     results = []
 
+    universes = ["movie", "tvShow"] if user_prefs.tv else ["movie"]
     for universe in universes:
         results += get_data(
-            username,  # type: ignore
-            p_args.user_agent,
+            user_prefs,
             universe,
-            add_reviews,  # type: ignore
-            item_action,
-            delay,  # type: ignore
+            p_args.user_agent,
         )
 
     if len(results) > 0:

@@ -1,5 +1,7 @@
 import questionary
 
+from s2l.libs.user_prefs import UserPrefs
+
 
 def ask_username() -> str:
     """Ask username
@@ -78,20 +80,21 @@ def ask_additional_options() -> dict[str, bool]:
     return result
 
 
-def get_user_inputs() -> dict[str, object]:
+def ask_user() -> UserPrefs:
     """Ask the user what they want
 
     Returns
     -------
-    dict[str, object]
-        Formatted results
+    UserPrefs
+        Object containing user preferences
 
     """
-    result: dict[str, object] = {
+    answers = {
         "username": ask_username(),
         "watchlist": ask_watchlist(),
         "delay": ask_delay(),
     }
-    result.update(ask_additional_options())
+    answers.update(ask_additional_options())
+    result = UserPrefs(**answers)
 
     return result

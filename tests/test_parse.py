@@ -26,13 +26,18 @@ def test_process_review():
 def test_get_data_batch():
     """Test `get_data_batch`."""
     from s2l.libs.parse import get_data_batch
+    from s2l.libs.user_prefs import UserPrefs
 
     with pytest.raises(ValueError):
         # No account
-        get_data_batch("fdqsbuiofazbuebfqlsbdfq", "Mozilla/5.0")
-        # Neither `movies` nor `tvShow`
-        get_data_batch(
-            "fdqsuiflazbazdfqs", "Mozilla/5.0", universe="neithermoviesnortvshow"
+        up = UserPrefs(
+            "fdqsbuiofazbuebfqlsbdfq", watchlist=False, delay=5, tv=False, reviews=False
         )
+        get_data_batch(up, "movie", 0, "Mozilla/5.0")
+
+        up = UserPrefs("vsv", watchlist=False, delay=5, tv=False, reviews=False)
+
+        # Neither `movies` nor `tvShow`
+        get_data_batch(up, "neithermoviesnortvshow", 0, "Mozilla/5.0")
         # Neither `DONE` nor `WISH`
-        get_data_batch("fdzubazea", "Mozilla/5.0", action="neitherdonenorwish")
+        get_data_batch(up, "neitherdonenorwish", 0, "Mozilla/5.0")
