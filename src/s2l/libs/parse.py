@@ -4,12 +4,13 @@ import logging
 from time import sleep
 
 import requests
+from bs4 import Tag
 from rich.progress import Progress
 
 logger = logging.getLogger(__name__)
 
 
-def get_review(review_url: str, user_agent: str) -> str:
+def get_review(review_url: str, user_agent: str) -> dict[str, Tag | None]:
     """Return the HTML review
 
     Parameters
@@ -21,44 +22,73 @@ def get_review(review_url: str, user_agent: str) -> str:
 
     Returns
     -------
-    str
-        HTML Review
+    dict[str, Tag]
+        Dictionary containing the title and the content of the review
 
     """
 
     from urllib.request import Request, urlopen
 
-    from bs4 import BeautifulSoup, Tag
-
-    result = ""
+    from bs4 import BeautifulSoup
 
     url = f"https://www.senscritique.com{review_url}"
+    logger.debug(f"Review URL: {url}")
+
     request = Request(url=url, headers={"User-Agent": user_agent})
 
     with urlopen(request) as f:
         data = f.read()
-        soup = BeautifulSoup(data, "html.parser")
+
+    soup = BeautifulSoup(data, "html.parser")
 
     title = soup.find("h1", attrs={"data-testid": "review-title"})
-    if title is not None:
-        title = title.get_text()
+    logger.debug(f"Review title: {title}")
+
+    content = soup.find("div", attrs={"data-testid": "review-content"})
+    logger.debug(f"Review content: {content}")
+
+    return {"title": title, "content": content}
+
+
+def process_review(review: dict[str, Tag | None]) -> str:
+    """Process the review to make it compatible with Letterboxd.
+
+    Specifically:
+        - Convert `<br>` to newlines `\n`
+        - Convert the title `<h1>` to bold `<b>`
+        - Remove `rel` and `target` key for `<a href>`
+
+    Parameters
+    ----------
+    review : dict[str, Tag | None]
+        Review to process
+
+    Returns
+    -------
+    str
+        Processed review
+
+    """
+
+    result = ""
+
+    review_title = review["title"]
+    if review_title is not None:
+        title = review_title.get_text()
         result = f"<b>{title}</b>"
 
-    review = soup.find("div", attrs={"data-testid": "review-content"})
-    if review is not None and isinstance(review, Tag):
-        for elem in review.find_all("br"):
-            elem.replace_with("\n\n" + elem.text)
+    review_content = review["content"]
+    if review_content is not None and isinstance(review_content, Tag):
+        for elem in review_content.find_all("br"):
+            elem.replace_with(f"\n\n{elem.text}")
 
-        for elem in review.find_all("strong"):
-            new_tag = soup.new_tag("b")
-            new_tag.string = elem.get_text()
-            elem.replace_with(new_tag)
-
-        for elem in review.find_all("a", href=True):
+        for elem in review_content.find_all("a", href=True):
             del elem["rel"], elem["target"]
 
-        review = "".join(map(str, review.contents))
-        result += "\n\n" + str(review)
+        content = "".join(map(str, review_content.contents))
+        result += f"\n\n{content}"
+
+    logger.debug(f"Processed review: {result}")
 
     return result
 
@@ -274,7 +304,8 @@ def get_data_batch(
                 if x["otherUserInfos"]["isReviewed"]:
                     review_url = x["otherUserInfos"]["review"]["url"]
                     review = get_review(review_url, user_agent)
-                    item.update({"Review": review})
+                    processed_review = process_review(review)
+                    item.update({"Review": processed_review})
                 else:
                     item.update({"Review": ""})
 
