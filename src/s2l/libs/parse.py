@@ -268,9 +268,15 @@ def get_data_batch(
 
     """
 
+    from zoneinfo import ZoneInfo
+
     from s2l.libs.date import valid_date
 
-    timezone = dt.datetime.now().astimezone().tzinfo
+    timezone_name = dt.datetime.now().astimezone().tzname()
+    if timezone_name is None:
+        raise ValueError("Timezone name is `None`.")
+
+    timezone = ZoneInfo(key=timezone_name)
     d = send_post(username, user_agent, offset, add_review, universe, action)
 
     if d["data"]["user"] is None:
