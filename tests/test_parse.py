@@ -2,6 +2,7 @@ import pytest
 
 
 def test_get_data_batch():
+    """Test `get_data_batch`."""
     from s2l.libs.parse import get_data_batch
 
     with pytest.raises(ValueError):

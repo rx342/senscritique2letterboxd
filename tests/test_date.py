@@ -1,4 +1,5 @@
 def test_valid_date():
+    """Test `valid_date`."""
     import random
 
     from s2l.libs.date import valid_date

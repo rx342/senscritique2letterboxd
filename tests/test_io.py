@@ -3,14 +3,34 @@ from pathlib import Path
 
 
 def test_write_csv(tmpdir):
-    """Test `write_csv`."""
+    """Test `write_csv`.
+
+    Parameters
+    ----------
+    tmpdir : `pytest` fixture
+        Path to temporary directory managed by `pytest`
+
+    """
 
     from glob import glob
     from uuid import uuid4
 
     from s2l.libs.io import write_csv
 
-    def count_rows(csv: Path):
+    def count_rows(csv: Path) -> int:
+        """Count the number of rows of a CSV file.
+
+        Parameters
+        ----------
+        csv : Path
+            CSV file to count the number of rows of
+
+        Returns
+        -------
+        int
+            Number of rows of the file
+
+        """
         with open(csv, "r") as f:
             result = sum(1 for row in f)
 
