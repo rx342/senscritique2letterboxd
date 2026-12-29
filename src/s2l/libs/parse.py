@@ -44,7 +44,6 @@ def process_review(review: dict[str, Tag | None]) -> str:
 
     Specifically:
         - Convert `<br>` to newlines `\n`
-        - Convert `<strong>` to bold `<b>`
         - Convert the title `<h1>` to bold `<b>`
         - Remove `rel` and `target` key for `<a href>`
 
@@ -77,11 +76,6 @@ def process_review(review: dict[str, Tag | None]) -> str:
     if content is not None and isinstance(content, Tag):
         for elem in content.find_all("br"):
             elem.replace_with(f"\n\n{elem.text}")
-
-        for elem in content.find_all("strong"):
-            new_tag = soup.new_tag("b")
-            new_tag.string = elem.get_text()
-            elem.replace_with(new_tag)
 
         for elem in content.find_all("a", href=True):
             del elem["rel"], elem["target"]
