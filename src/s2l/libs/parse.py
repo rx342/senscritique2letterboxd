@@ -8,6 +8,7 @@ import requests
 from bs4 import Tag
 from rich.progress import Progress
 
+from s2l.libs.action import Action
 from s2l.libs.universe import Universe
 from s2l.libs.user_prefs import UserPrefs
 
@@ -298,7 +299,7 @@ def get_data_batch(
         watched_date = None
         review = None
 
-        if user_prefs.action == "DONE":
+        if user_prefs.action == Action.DONE:
             date = x["otherUserInfos"]["dateDone"]
 
             if date and valid_date(date):

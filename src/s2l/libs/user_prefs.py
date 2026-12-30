@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 
+from s2l.libs.action import Action
 from s2l.libs.universe import Universe
 
 
@@ -10,11 +11,11 @@ class UserPrefs:
     delay: int
     tv: bool
     reviews: bool
-    action: str = field(init=False)
+    action: Action = field(init=False)
     universes: list[Universe] = field(init=False)
 
     def __post_init__(self):
-        self.action = "WISH" if self.watchlist else "DONE"
+        self.action = Action.WISH if self.watchlist else Action.DONE
 
         if self.tv:
             self.universes = [Universe.MOVIE, Universe.TV]
