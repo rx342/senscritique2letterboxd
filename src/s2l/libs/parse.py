@@ -35,8 +35,8 @@ class ParsedReview:
 @dataclass
 class ParsedMovie:
     title: str
-    rating: int | None
     year: int | None = None
+    rating: int | None = None
     watched_date: str | None = None
     review: str | None = None
 
@@ -375,7 +375,7 @@ def get_year_from_product(p: RawProduct) -> int | None:
     return year
 
 
-def get_rating_from_product(p: RawProduct) -> int:
+def get_rating_from_product(p: RawProduct) -> int | None:
     """Return the user rating for product
 
     Parameters
@@ -389,7 +389,11 @@ def get_rating_from_product(p: RawProduct) -> int:
         Rating (out of 10)
 
     """
-    return p["otherUserInfos"]["rating"]
+    rating = p["otherUserInfos"]["rating"]
+    if rating:
+        return int(rating)
+
+    return None
 
 
 def get_watched_date_from_product(p: RawProduct) -> str:
