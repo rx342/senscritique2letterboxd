@@ -3,6 +3,7 @@ import json
 import logging
 from dataclasses import dataclass
 from time import sleep
+from typing import TypeAlias
 
 import requests
 from bs4 import Tag
@@ -13,6 +14,16 @@ from s2l.libs.universe import Universe
 from s2l.libs.user_prefs import UserPrefs
 
 logger = logging.getLogger(__name__)
+
+
+POSTResult: TypeAlias = dict
+RawProduct: TypeAlias = dict
+
+
+@dataclass
+class RawCollection:
+    num_total: int
+    products: list[RawProduct]
 
 
 @dataclass
@@ -128,7 +139,7 @@ def send_post(
     universe: Universe,
     offset: int,
     user_agent: str,
-) -> dict:
+) -> POSTResult:
     """Send POST request
 
     Parameters
@@ -144,8 +155,8 @@ def send_post(
 
     Returns
     -------
-    dict
-         Dictionary containing the result from the POST request
+    POSTResult
+         Object containing the result from the POST request
 
     """
     url = f"https://www.senscritique.com/{user_prefs.username}/collection?universe={int(universe)}"
@@ -249,6 +260,151 @@ def send_post(
     return result
 
 
+def user_exists_from_post(x: POSTResult) -> bool:
+    """Check if the user exists in the POST result `x`
+
+    Parameters
+    ----------
+    x : POSTResult
+        Result from POST
+
+    Returns
+    -------
+    bool
+        `True` if user exists else `False`
+
+    """
+    return x["data"]["user"]
+
+
+def get_collection_from_post(x: POSTResult) -> RawCollection:
+    """Return the collection of a user from the POST result
+
+    Parameters
+    ----------
+    x : POSTResult
+        Result from POST
+
+    Returns
+    -------
+    RawCollection
+        User collection
+
+    """
+    c = x["data"]["user"]["collection"]
+    result = RawCollection(
+        num_total=c["total"],
+        products=c["products"],
+    )
+
+    return result
+
+
+def get_title_from_product(p: RawProduct) -> str:
+    """Return the product title
+
+    Parameters
+    ----------
+    p : RawProduct
+        Product
+
+    Returns
+    -------
+    str
+        Product title
+
+    """
+    if p["originalTitle"]:
+        return p["originalTitle"]
+
+    return p["title"]
+
+
+def get_year_from_product(p: RawProduct) -> int:
+    """Return the product year
+
+    Parameters
+    ----------
+    p : RawProduct
+        Product
+
+    Returns
+    -------
+    int
+        Product year
+
+    """
+    return p["yearOfProduction"]
+
+
+def get_rating_from_product(p: RawProduct) -> int:
+    """Return the user rating for product
+
+    Parameters
+    ----------
+    p : RawProduct
+        Product
+
+    Returns
+    -------
+    int
+        Rating (out of 10)
+
+    """
+    return p["otherUserInfos"]["rating"]
+
+
+def get_watched_date_from_product(p: RawProduct) -> str:
+    """Return the user watched date for product
+
+    Parameters
+    ----------
+    p : RawProduct
+        Product
+
+    Returns
+    -------
+    str
+        Watched date in ISO format
+
+    """
+    return p["otherUserInfos"]["dateDone"]
+
+
+def has_reviewed_product(p: RawProduct) -> bool:
+    """Check if user has reviewed the product
+
+    Parameters
+    ----------
+    p : RawProduct
+        Product
+
+    Returns
+    -------
+    bool
+        `True` if reviewed else `False`
+
+    """
+    return p["otherUserInfos"]["isReviewed"]
+
+
+def get_review_url_from_product(p: RawProduct) -> str:
+    """Return the review URL for product
+
+    Parameters
+    ----------
+    p : RawProduct
+        Product
+
+    Returns
+    -------
+    str
+        Review URL
+
+    """
+    return p["otherUserInfos"]["review"]["url"]
+
+
 def get_data_batch(
     user_prefs: UserPrefs,
     universe: Universe,
@@ -283,37 +439,37 @@ def get_data_batch(
 
     d = send_post(user_prefs, universe, offset, user_agent)
 
-    if d["data"]["user"] is None:
+    if not user_exists_from_post(d):
         raise ValueError(f"Member named `{user_prefs.username}` does not exist")
 
-    collection = d["data"]["user"]["collection"]
+    collection = get_collection_from_post(d)
 
-    if collection["total"] == 0:
+    if collection.num_total == 0:
         return ParsedBatch(0, [])
 
     items = []
-    for x in collection["products"]:
-        title = x["originalTitle"] if x["originalTitle"] else x["title"]
-        year = x["yearOfProduction"]
-        rating = x["otherUserInfos"]["rating"]
+    for p in collection.products:
+        title = get_title_from_product(p)
+        year = get_year_from_product(p)
+        rating = get_rating_from_product(p)
         watched_date = None
         review = None
 
         if user_prefs.action == Action.DONE:
-            date = x["otherUserInfos"]["dateDone"]
+            date = get_watched_date_from_product(p)
 
             if date and valid_date(date):
                 date_tz = convert_date(date, timezone_name)
                 watched_date = date_tz.strftime("%Y-%m-%d")
 
-            if user_prefs.reviews and x["otherUserInfos"]["isReviewed"]:
-                review_url = x["otherUserInfos"]["review"]["url"]
+            if user_prefs.reviews and has_reviewed_product(p):
+                review_url = get_review_url_from_product(p)
                 review = process_review(get_review(review_url, user_agent))
 
         items.append(ParsedMovie(title, year, rating, watched_date, review))
 
     results = ParsedBatch(
-        collection["total"],
+        collection.num_total,
         items,
     )
     logger.debug(f"Batch processed: {results}")
