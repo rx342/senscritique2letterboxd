@@ -35,8 +35,8 @@ class ParsedReview:
 @dataclass
 class ParsedMovie:
     title: str
-    year: int
-    rating: int
+    rating: int | None
+    year: int | None = None
     watched_date: str | None = None
     review: str | None = None
 
@@ -320,8 +320,13 @@ def get_title_from_product(p: RawProduct) -> str:
     return p["title"]
 
 
-def get_year_from_product(p: RawProduct) -> int:
-    """Return the product year
+def get_year_from_product(p: RawProduct) -> int | None:
+    """Return the product release date year.
+
+    We use by priority (highest to lowest):
+        - dateReleaseOriginal
+        - dateRelease
+        - displayedYear
 
     Parameters
     ----------
@@ -334,7 +339,40 @@ def get_year_from_product(p: RawProduct) -> int:
         Product year
 
     """
-    return p["yearOfProduction"]
+
+    # NOTE: we extract the year manually instead of using `datetime`
+    # because some dates are wrong (e.g. `2026-01-00`)
+    def extract_year(d: str) -> int:
+        """Extract year from a string of format "YYYY-MM-DD"
+
+        Parameters
+        ----------
+        d : str
+            String to extract the year from
+
+        Returns
+        -------
+        str
+            Year
+
+        """
+        year = d.split("-")[0]
+        return int(year)
+
+    year = None
+
+    date_release_original = p["dateReleaseOriginal"]
+    date_release = p["dateRelease"]
+    displayed_year = p["displayedYear"]
+
+    if date_release_original:
+        year = extract_year(date_release_original)
+    elif date_release:
+        year = extract_year(date_release)
+    elif displayed_year:
+        year = int(displayed_year)
+
+    return year
 
 
 def get_rating_from_product(p: RawProduct) -> int:
