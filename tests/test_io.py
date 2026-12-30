@@ -18,22 +18,28 @@ def test_write_csv(tmpdir):
     from s2l.libs.io import write_csv
     from s2l.libs.parse import ParsedMovie
 
-    def count_rows(csv: Path) -> int:
-        """Count the number of rows of a CSV file.
+    def get_content_from_csv(p: Path) -> list[ParsedMovie]:
+        """Read content of `p` and return a list of `ParsedMovie`
 
         Parameters
         ----------
-        csv : Path
-            CSV file to count the number of rows of
+        p : Path
+            Path to the CSV
 
         Returns
         -------
-        int
-            Number of rows of the file
+        list[ParsedMovie]
+            Resulting list of movies
 
         """
-        with open(csv, "r") as f:
-            result = sum(1 for row in f)
+        import csv
+
+        result = []
+        with open(p, "r") as f:
+            next(f)  # skip header
+            for row in csv.reader(f, delimiter=","):
+                title, year, rating = row[:3]
+                result.append(ParsedMovie(title, int(year), int(rating)))
 
         return result
 
@@ -44,7 +50,10 @@ def test_write_csv(tmpdir):
         num_entries = random.randint(1800, 10000)
         limit = random.randint(1800, 2100)
 
-        data = [ParsedMovie(str(uuid4()), 0, 1) for _ in range(num_entries)]
+        data = [
+            ParsedMovie(str(uuid4()), random.randint(0, 2019), random.randint(1, 10))
+            for _ in range(num_entries)
+        ]
         write_csv(output_path, data, limit)
 
         outputs = glob(str(parent_dir / "*.csv"))
@@ -52,12 +61,14 @@ def test_write_csv(tmpdir):
 
         cnt_entries = 0
         for p_ind, p in enumerate(sorted(outputs), 1):
-            p_num_entries = count_rows(parent_dir / p) - 1
+            entries = get_content_from_csv(parent_dir / p)
+            p_num_entries = len(entries)
             if p_ind == num_outputs:
                 assert p_num_entries <= limit
             else:
                 assert p_num_entries == limit
 
+            assert entries == data[cnt_entries : cnt_entries + p_num_entries]
             cnt_entries += p_num_entries
 
         assert cnt_entries == num_entries
