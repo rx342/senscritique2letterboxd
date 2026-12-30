@@ -16,6 +16,7 @@ def test_write_csv(tmpdir):
     from uuid import uuid4
 
     from s2l.libs.io import write_csv
+    from s2l.libs.parse import ParsedMovie
 
     def count_rows(csv: Path) -> int:
         """Count the number of rows of a CSV file.
@@ -43,7 +44,7 @@ def test_write_csv(tmpdir):
         num_entries = random.randint(1800, 10000)
         limit = random.randint(1800, 2100)
 
-        data = [{"Title": str(uuid4())} for _ in range(num_entries)]
+        data = [ParsedMovie(str(uuid4()), 0, 1) for _ in range(num_entries)]
         write_csv(output_path, data, limit)
 
         outputs = glob(str(parent_dir / "*.csv"))

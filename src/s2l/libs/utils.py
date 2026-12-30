@@ -1,53 +1,44 @@
 from rich import print
 from rich.table import Table
 
+from s2l.libs.parse import ParsedMovie
+
 
 def pretty_table(
-    data: list[dict[str, str]], num_elements: int = 5, lim_review: int = 70
+    movies: list[ParsedMovie], num_elements: int = 5, limit_review: int = 70
 ):
     """Pretty print table with `rich`
 
     Parameters
     ----------
-    data : list[dict[str, str]]
-        List of dictionaries containing the data
+    movies : list[ParsedMovie]
+        List of movies
     num_elements : int
         Number of elements to print
-    lim_review : int
+    limit_review : int
         Number of maximal characters in the review
 
     """
 
-    if len(data):
-        add_watched_date = False
-        add_review = False
-
+    if movies:
         table = Table(title=f"{num_elements} last elements", show_header=True)
         table.add_column("Title")
         table.add_column("Date")
         table.add_column("Rating")
+        table.add_column("Watched")
+        table.add_column("Review")
 
-        add_watched_date = "WatchedDate" in data[0]
-        if add_watched_date:
-            table.add_column("Watched")
-        add_review = "Review" in data[0]
-        if add_review:
-            table.add_column("Review")
+        for movie in movies[:num_elements]:
+            items = [movie.title, movie.year, movie.rating, movie.watched_date]
 
-        for x in data[:num_elements]:
-            items = [x["Title"], x["Year"], x["Rating10"]]
-
-            if add_watched_date:
-                items.append(x["WatchedDate"])
-            if add_review:
-                review = x["Review"]
-                if len(review) > lim_review:
-                    short_review = review[:lim_review] + "..."
+            short_review = None
+            if movie.review:
+                if len(movie.review) > limit_review:
+                    short_review = movie.review[:limit_review] + "..."
                 else:
-                    short_review = review
+                    short_review = movie.review
 
-                items.append(short_review)
-
-            table.add_row(*items)
+            items.append(short_review)
+            table.add_row(*[str(i) for i in items])
 
         print(table)

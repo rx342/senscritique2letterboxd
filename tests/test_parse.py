@@ -1,5 +1,8 @@
 import pytest
 
+from s2l.libs.parse import ParsedReview
+from s2l.libs.universe import Universe
+
 
 def test_process_review():
     """Test `process_review`."""
@@ -14,10 +17,10 @@ def test_process_review():
     expected = '<b>Whatever title that is</b>\n\n<p>That is the first paragraph</p>\n\n<p>This is the second paragraph <a href="https://link.to.review">Lorem ipsum <strong>bold</strong>,</a> the sentence is finished. </p>\n\n<p>Last paragraph in <strong><em>strong italic</em></strong>). </p>'
 
     soup = BeautifulSoup(html, "html.parser")
-    review = {
-        "title": soup.find("h1", attrs={"data-testid": "review-title"}),
-        "content": soup.find("div", attrs={"data-testid": "review-content"}),
-    }
+    review = ParsedReview(
+        soup.find("h1", attrs={"data-testid": "review-title"}),
+        soup.find("div", attrs={"data-testid": "review-content"}),
+    )
 
     output = process_review(review)
     assert output == expected
@@ -26,13 +29,11 @@ def test_process_review():
 def test_get_data_batch():
     """Test `get_data_batch`."""
     from s2l.libs.parse import get_data_batch
+    from s2l.libs.user_prefs import UserPrefs
 
     with pytest.raises(ValueError):
         # No account
-        get_data_batch("fdqsbuiofazbuebfqlsbdfq", "Mozilla/5.0")
-        # Neither `movies` nor `tvShow`
-        get_data_batch(
-            "fdqsuiflazbazdfqs", "Mozilla/5.0", universe="neithermoviesnortvshow"
+        up = UserPrefs(
+            "fdqsbuiofazbuebfqlsbdfq", watchlist=False, delay=5, tv=False, reviews=False
         )
-        # Neither `DONE` nor `WISH`
-        get_data_batch("fdzubazea", "Mozilla/5.0", action="neitherdonenorwish")
+        get_data_batch(up, Universe.MOVIE, 0, "Mozilla/5.0")

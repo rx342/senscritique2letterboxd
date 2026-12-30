@@ -4,26 +4,29 @@ from pathlib import Path
 
 from rich.progress import track
 
+from s2l.libs.parse import ParsedMovie
+
 logger = logging.getLogger(__name__)
 
 
-def write_csv(path: Path, data: list[dict[str, str]], limit: int = 1900):
+def write_csv(path: Path, movies: list[ParsedMovie], limit: int = 1900):
     """Write the CSV
 
     Parameters
     ----------
     path : Path
         Output path
-    data : list[dict[str, str]]
-        List of dictionaries containing the data
+    movies : list[ParsedMovie]
+        List of movies
     limit : int
         Letterboxd has a limit of 1900 movies
 
     """
 
-    if len(data) > 0:
-        labels = data[0].keys()
-        num_elements = len(data)
+    header = ["Title", "Year", "Rating10", "WatchedDate", "Review"]
+
+    if movies:
+        num_elements = len(movies)
         parts = num_elements // limit
 
         for i in track(range(1, parts + 2), "Writing CSV parts"):
@@ -36,10 +39,18 @@ def write_csv(path: Path, data: list[dict[str, str]], limit: int = 1900):
                 output_path = parent_dir / new_name
 
             with open(output_path, "w", encoding="utf-8-sig") as f:
-                writer = csv.DictWriter(f, fieldnames=labels)
+                writer = csv.DictWriter(f, fieldnames=header)
                 writer.writeheader()
 
-                for elem in data[(i - 1) * limit : i * limit]:
-                    writer.writerow(elem)
+                for movie in movies[(i - 1) * limit : i * limit]:
+                    writer.writerow(
+                        {
+                            "Title": movie.title,
+                            "Year": movie.year,
+                            "Rating10": movie.rating,
+                            "WatchedDate": movie.watched_date,
+                            "Review": movie.review,
+                        }
+                    )
 
                 logger.debug(f"Wrote into {output_path}")

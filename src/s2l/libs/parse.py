@@ -1,16 +1,48 @@
 import datetime as dt
 import json
 import logging
+from dataclasses import dataclass
 from time import sleep
 
 import requests
 from bs4 import Tag
 from rich.progress import Progress
 
+from s2l.libs.action import Action
+from s2l.libs.universe import Universe
+from s2l.libs.user_prefs import UserPrefs
+
 logger = logging.getLogger(__name__)
 
 
-def get_review(review_url: str, user_agent: str) -> dict[str, Tag | None]:
+@dataclass
+class ParsedReview:
+    title: Tag | None
+    content: Tag | None
+
+
+@dataclass
+class ParsedMovie:
+    title: str
+    year: int
+    rating: int
+    watched_date: str | None = None
+    review: str | None = None
+
+
+@dataclass
+class ParsedBatch:
+    num_total: int
+    collection: list[ParsedMovie]
+
+
+@dataclass
+class ParsedCollection:
+    num_total: int
+    collection: list[ParsedMovie]
+
+
+def get_review(review_url: str, user_agent: str) -> ParsedReview:
     """Return the HTML review
 
     Parameters
@@ -22,8 +54,8 @@ def get_review(review_url: str, user_agent: str) -> dict[str, Tag | None]:
 
     Returns
     -------
-    dict[str, Tag]
-        Dictionary containing the title and the content of the review
+    ParsedReview
+        Object title and the content of the review
 
     """
 
@@ -47,10 +79,10 @@ def get_review(review_url: str, user_agent: str) -> dict[str, Tag | None]:
     content = soup.find("div", attrs={"data-testid": "review-content"})
     logger.debug(f"Review content: {content}")
 
-    return {"title": title, "content": content}
+    return ParsedReview(title, content)
 
 
-def process_review(review: dict[str, Tag | None]) -> str:
+def process_review(review: ParsedReview) -> str:
     """Process the review to make it compatible with Letterboxd.
 
     Specifically:
@@ -60,7 +92,7 @@ def process_review(review: dict[str, Tag | None]) -> str:
 
     Parameters
     ----------
-    review : dict[str, Tag | None]
+    review : ParsedReview
         Review to process
 
     Returns
@@ -72,20 +104,18 @@ def process_review(review: dict[str, Tag | None]) -> str:
 
     result = ""
 
-    review_title = review["title"]
-    if review_title is not None:
-        title = review_title.get_text()
+    if review.title is not None:
+        title = review.title.get_text()
         result = f"<b>{title}</b>"
 
-    review_content = review["content"]
-    if review_content is not None and isinstance(review_content, Tag):
-        for elem in review_content.find_all("br"):
+    if review.content is not None and isinstance(review.content, Tag):
+        for elem in review.content.find_all("br"):
             elem.replace_with(f"\n\n{elem.text}")
 
-        for elem in review_content.find_all("a", href=True):
+        for elem in review.content.find_all("a", href=True):
             del elem["rel"], elem["target"]
 
-        content = "".join(map(str, review_content.contents))
+        content = "".join(map(str, review.content.contents))
         result += f"\n\n{content}"
 
     logger.debug(f"Processed review: {result}")
@@ -94,29 +124,23 @@ def process_review(review: dict[str, Tag | None]) -> str:
 
 
 def send_post(
-    username: str,
-    user_agent: str,
+    user_prefs: UserPrefs,
+    universe: Universe,
     offset: int,
-    add_review: bool,
-    universe: str,
-    action: str,
+    user_agent: str,
 ) -> dict:
     """Send POST request
 
     Parameters
     ----------
-    username : str
-        Senscritique username
-    user_agent : str
-        User agent
+    user_prefs : UserPrefs
+        User preferences
+    universe : Universe
+        Universe
     offset : int
         Offset value
-    add_review : bool
-        Add review
-    universe : str
-        "movie" or "tvShow"
-    action : str
-        "DONE" or "WISH"
+    user_agent : str
+        User agent
 
     Returns
     -------
@@ -124,18 +148,7 @@ def send_post(
          Dictionary containing the result from the POST request
 
     """
-    if universe == "movie":
-        int_univ = 1
-    elif universe == "tvShow":
-        int_univ = 4
-    else:
-        raise ValueError("`universe` is neither 'movie' nor 'tvShow'")
-
-    if action not in ["DONE", "WISH"]:
-        raise ValueError("`action` is neither 'DONE' nor 'WISH'")
-
-    int_univ = 1 if universe == "movie" else 4
-    url = f"https://www.senscritique.com/{username}/collection?universe={int_univ}"
+    url = f"https://www.senscritique.com/{user_prefs.username}/collection?universe={int(universe)}"
 
     query = (
         '{"query":"query UserCollection($action: ProductAction, '
@@ -212,10 +225,10 @@ def send_post(
     )
     query += (
         ', "variables":{'
-        f'"action": "{action}", '
+        f'"action": "{user_prefs.action}", '
         f'"offset": {offset}, '
         f'"universe": "{universe}", '
-        f'"username": "{username}"'
+        f'"username": "{user_prefs.username}"'
         "}}"
     )
 
@@ -237,34 +250,28 @@ def send_post(
 
 
 def get_data_batch(
-    username: str,
+    user_prefs: UserPrefs,
+    universe: Universe,
+    offset: int,
     user_agent: str,
-    offset: int = 0,
-    add_review: bool = False,
-    universe: str = "movie",
-    action: str = "DONE",
-) -> dict[str, object]:
+) -> ParsedBatch:
     """Send POST request and parse its result
 
     Parameters
     ----------
-    username : str
-        Senscritique username
-    user_agent : str
-        User agent
+    user_prefs : UserPrefs
+        User preferences
+    universe : Universe
+        Universe
     offset : int
         Offset value
-    add_review : bool
-        Add review
-    universe : str
-        "movie" or "tvShow"
-    action : str
-        "DONE" or "WISH"
+    user_agent : str
+        User agent
 
     Returns
     -------
-    dict[str, object]
-         Dictionary containing formatted results from the request
+    ParsedBatch
+         Object containing formatted results from the request
 
     """
 
@@ -274,111 +281,97 @@ def get_data_batch(
     if timezone_name is None:
         raise ValueError("Timezone name is `None`.")
 
-    d = send_post(username, user_agent, offset, add_review, universe, action)
+    d = send_post(user_prefs, universe, offset, user_agent)
 
     if d["data"]["user"] is None:
-        raise ValueError(f"Member named `{username}` does not exist")
+        raise ValueError(f"Member named `{user_prefs.username}` does not exist")
 
     collection = d["data"]["user"]["collection"]
 
     if collection["total"] == 0:
-        return {"num_total": 0, "collection": []}
+        return ParsedBatch(0, [])
 
     items = []
     for x in collection["products"]:
-        item = {
-            "Title": x["originalTitle"] if x["originalTitle"] else x["title"],
-            "Year": str(x["yearOfProduction"]),
-            "Rating10": str(x["otherUserInfos"]["rating"]),
-        }
+        title = x["originalTitle"] if x["originalTitle"] else x["title"]
+        year = x["yearOfProduction"]
+        rating = x["otherUserInfos"]["rating"]
+        watched_date = None
+        review = None
 
-        if action == "DONE":
+        if user_prefs.action == Action.DONE:
             date = x["otherUserInfos"]["dateDone"]
 
-            if date is None or not valid_date(date):
-                date_str = ""
-            else:
+            if date and valid_date(date):
                 date_tz = convert_date(date, timezone_name)
-                date_str = date_tz.strftime("%Y-%m-%d")
+                watched_date = date_tz.strftime("%Y-%m-%d")
 
-            item.update({"WatchedDate": date_str})
+            if user_prefs.reviews and x["otherUserInfos"]["isReviewed"]:
+                review_url = x["otherUserInfos"]["review"]["url"]
+                review = process_review(get_review(review_url, user_agent))
 
-            if add_review:
-                if x["otherUserInfos"]["isReviewed"]:
-                    review_url = x["otherUserInfos"]["review"]["url"]
-                    review = get_review(review_url, user_agent)
-                    processed_review = process_review(review)
-                    item.update({"Review": processed_review})
-                else:
-                    item.update({"Review": ""})
+        items.append(ParsedMovie(title, year, rating, watched_date, review))
 
-        items.append(item)
-
-    results = {
-        "num_total": collection["total"],
-        "collection": items,
-    }
+    results = ParsedBatch(
+        collection["total"],
+        items,
+    )
     logger.debug(f"Batch processed: {results}")
 
     return results
 
 
 def get_data(
-    username: str,
+    user_prefs: UserPrefs,
+    universe: Universe,
     user_agent: str,
-    universe: str = "movie",
-    add_review: bool = False,
-    action: str = "DONE",
-    delay: float = 5,
-) -> list[dict[str, object]]:
+) -> list[ParsedMovie]:
     """Send POST request
 
     Parameters
     ----------
-    username : str
-        Senscritique username
+    user_prefs : UserPrefs
+        User preferences
+    universe : Universe
+        Universe
     user_agent : str
         User agent
-    universe : str
-        "movie" or "tvShow"
-    add_review : bool
-        Add review
-    action : str
-        "DONE" or "WISH"
-    delay : float
-        Number of seconds to wait between each batch to avoid rate limit
 
     Returns
     -------
-    list[dict[str, object]]
-        List of all formatted results
+    list[ParsedMovie]
+        List of all parsed movies
 
     """
 
     results = []
     offset = 0
-    data = get_data_batch(username, user_agent, offset, add_review, universe, action)
-    sleep(delay)
-    num_total = data["num_total"]
-    len_data = len(data["collection"])  # type: ignore
-    results += data["collection"]  # type: ignore
+    data = get_data_batch(user_prefs, universe, offset, user_agent)
+    sleep(user_prefs.delay)
+
+    num_total = data.num_total
+    len_data = len(data.collection)
+    results += data.collection
     offset += len_data
 
-    str_el = "films" if universe == "movie" else "TV shows"
+    str_el = ""
+    match universe:
+        case Universe.MOVIE:
+            str_el = "films"
+        case Universe.TV:
+            str_el = "TV shows"
 
     with Progress() as progress:
         task = progress.add_task(
             f"Collecting [bold violet]{str_el}[/bold violet]",
-            total=num_total,  # type: ignore
+            total=num_total,
         )
-        while offset < num_total:  # type: ignore
-            data = get_data_batch(
-                username, user_agent, offset, add_review, universe, action
-            )
-            sleep(delay)
+        while offset < num_total:
+            data = get_data_batch(user_prefs, universe, offset, user_agent)
+            sleep(user_prefs.delay)
 
-            len_data = len(data["collection"])  # type: ignore
-            results += data["collection"]
+            len_data = len(data.collection)
+            results += data.collection
             offset += len_data
             progress.update(task, advance=len_data)
 
