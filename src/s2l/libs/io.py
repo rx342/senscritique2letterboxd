@@ -29,6 +29,7 @@ def write_csv(path: Path, movies: list[ParsedMovie], limit: int = 1900):
         num_elements = len(movies)
         parts = num_elements // limit
 
+        output_paths = []
         for i in track(range(1, parts + 2), "Writing CSV parts"):
             if parts == 0:
                 output_path = path
@@ -37,6 +38,8 @@ def write_csv(path: Path, movies: list[ParsedMovie], limit: int = 1900):
                 output_name = path.name
                 new_name = output_name.replace(".csv", f"_{i}.csv")
                 output_path = parent_dir / new_name
+
+            output_paths.append(output_path)
 
             with open(output_path, "w", encoding="utf-8-sig") as f:
                 writer = csv.DictWriter(f, fieldnames=header)
@@ -54,3 +57,5 @@ def write_csv(path: Path, movies: list[ParsedMovie], limit: int = 1900):
                     )
 
                 logger.debug(f"Wrote into {output_path}")
+
+        logger.info(f"Export saved in {','.join([str(p) for p in output_paths])}")
