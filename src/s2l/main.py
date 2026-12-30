@@ -82,11 +82,11 @@ def main():
             parser.error("--username is required unless --interactive is set.")
 
         user_prefs = UserPrefs(
-            p_args.username,
-            p_args.watchlist_only,
-            p_args.delay,
-            p_args.add_tv,
-            p_args.add_reviews,
+            username=p_args.username,
+            watchlist=p_args.watchlist_only,
+            delay=p_args.delay,
+            tv=p_args.add_tv,
+            reviews=p_args.add_reviews,
         )
 
     logger.debug(f"Username: {user_prefs.username}")

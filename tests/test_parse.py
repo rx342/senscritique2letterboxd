@@ -18,8 +18,8 @@ def test_process_review():
 
     soup = BeautifulSoup(html, "html.parser")
     review = ParsedReview(
-        soup.find("h1", attrs={"data-testid": "review-title"}),
-        soup.find("div", attrs={"data-testid": "review-content"}),
+        title=soup.find("h1", attrs={"data-testid": "review-title"}),
+        content=soup.find("div", attrs={"data-testid": "review-content"}),
     )
 
     output = process_review(review)
@@ -34,6 +34,10 @@ def test_get_data_batch():
     with pytest.raises(ValueError):
         # No account
         up = UserPrefs(
-            "fdqsbuiofazbuebfqlsbdfq", watchlist=False, delay=5, tv=False, reviews=False
+            username="fdqsbuiofazbuebfqlsbdfq",
+            watchlist=False,
+            delay=5,
+            tv=False,
+            reviews=False,
         )
         get_data_batch(up, Universe.MOVIE, 0, "Mozilla/5.0")
