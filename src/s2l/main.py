@@ -2,7 +2,6 @@ import logging
 from importlib.metadata import version
 from pathlib import Path
 
-from rich import print
 from rich.logging import RichHandler
 
 from s2l.libs.interactive import ask_user
@@ -105,9 +104,9 @@ def main():
             p_args.user_agent,
         )
 
-    if len(results) > 0:
-        print(f"[bold green]Done:[/bold green] found {len(results)} elements!")
+    if results:
+        logger.info(f"Found {len(results)} elements")
         pretty_table(results, num_elements=5, limit_review=70)
         write_csv(p_args.output, results)
     else:
-        print(f"[bold red]Done:[/bold red] found {len(results)} element :(")
+        logger.warning("No element found")
