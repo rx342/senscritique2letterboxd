@@ -98,8 +98,7 @@ def main():
 
     results = []
 
-    universes = ["movie", "tvShow"] if user_prefs.tv else ["movie"]
-    for universe in universes:
+    for universe in user_prefs.universes:
         results += get_data(
             user_prefs,
             universe,

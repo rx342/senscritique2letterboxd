@@ -1,3 +1,4 @@
+from s2l.libs.universe import Universe
 from s2l.libs.user_prefs import UserPrefs
 
 
@@ -6,7 +7,7 @@ def test_movies_with_reviews():
     from s2l.libs.parse import get_data
 
     up = UserPrefs("vsv", watchlist=False, delay=5, tv=False, reviews=True)
-    universes = ["movie"]
+    universes = [Universe.MOVIE]
 
     results = []
     for universe in universes:
@@ -20,7 +21,7 @@ def test_movies_and_tvshows_with_reviews():
     from s2l.libs.parse import get_data
 
     up = UserPrefs("vsv", watchlist=False, delay=5, tv=True, reviews=True)
-    universes = ["movie", "tvShow"]
+    universes = [Universe.MOVIE, Universe.TV]
 
     results = []
     for universe in universes:
@@ -34,7 +35,7 @@ def test_watchlist_movies():
     from s2l.libs.parse import get_data
 
     up = UserPrefs("vsv", watchlist=True, delay=5, tv=False, reviews=False)
-    universes = ["movie"]
+    universes = [Universe.MOVIE]
 
     results = []
     for universe in universes:
@@ -48,7 +49,7 @@ def test_watchlist_movies_and_tvshows():
     from s2l.libs.parse import get_data
 
     up = UserPrefs("vsv", watchlist=True, delay=5, tv=True, reviews=False)
-    universes = ["movie", "tvShow"]
+    universes = [Universe.MOVIE, Universe.TV]
 
     results = []
     for universe in universes:

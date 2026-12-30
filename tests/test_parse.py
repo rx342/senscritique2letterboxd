@@ -1,6 +1,7 @@
 import pytest
 
 from s2l.libs.parse import ParsedReview
+from s2l.libs.universe import Universe
 
 
 def test_process_review():
@@ -35,11 +36,4 @@ def test_get_data_batch():
         up = UserPrefs(
             "fdqsbuiofazbuebfqlsbdfq", watchlist=False, delay=5, tv=False, reviews=False
         )
-        get_data_batch(up, "movie", 0, "Mozilla/5.0")
-
-        up = UserPrefs("vsv", watchlist=False, delay=5, tv=False, reviews=False)
-
-        # Neither `movies` nor `tvShow`
-        get_data_batch(up, "neithermoviesnortvshow", 0, "Mozilla/5.0")
-        # Neither `DONE` nor `WISH`
-        get_data_batch(up, "neitherdonenorwish", 0, "Mozilla/5.0")
+        get_data_batch(up, Universe.MOVIE, 0, "Mozilla/5.0")

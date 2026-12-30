@@ -8,6 +8,7 @@ import requests
 from bs4 import Tag
 from rich.progress import Progress
 
+from s2l.libs.universe import Universe
 from s2l.libs.user_prefs import UserPrefs
 
 logger = logging.getLogger(__name__)
@@ -123,7 +124,7 @@ def process_review(review: ParsedReview) -> str:
 
 def send_post(
     user_prefs: UserPrefs,
-    universe: str,
+    universe: Universe,
     offset: int,
     user_agent: str,
 ) -> dict:
@@ -133,8 +134,8 @@ def send_post(
     ----------
     user_prefs : UserPrefs
         User preferences
-    universe : str
-        "movie" or "tvShow"
+    universe : Universe
+        Universe
     offset : int
         Offset value
     user_agent : str
@@ -146,14 +147,7 @@ def send_post(
          Dictionary containing the result from the POST request
 
     """
-    if universe == "movie":
-        int_univ = 1
-    elif universe == "tvShow":
-        int_univ = 4
-    else:
-        raise ValueError("`universe` is neither 'movie' nor 'tvShow'")
-
-    url = f"https://www.senscritique.com/{user_prefs.username}/collection?universe={int_univ}"
+    url = f"https://www.senscritique.com/{user_prefs.username}/collection?universe={int(universe)}"
 
     query = (
         '{"query":"query UserCollection($action: ProductAction, '
@@ -256,7 +250,7 @@ def send_post(
 
 def get_data_batch(
     user_prefs: UserPrefs,
-    universe: str,
+    universe: Universe,
     offset: int,
     user_agent: str,
 ) -> ParsedBatch:
@@ -266,8 +260,8 @@ def get_data_batch(
     ----------
     user_prefs : UserPrefs
         User preferences
-    universe : str
-        "movie" or "tvShow"
+    universe : Universe
+        Universe
     offset : int
         Offset value
     user_agent : str
@@ -328,7 +322,7 @@ def get_data_batch(
 
 def get_data(
     user_prefs: UserPrefs,
-    universe: str,
+    universe: Universe,
     user_agent: str,
 ) -> list[ParsedMovie]:
     """Send POST request
@@ -337,8 +331,8 @@ def get_data(
     ----------
     user_prefs : UserPrefs
         User preferences
-    universe : str
-        "movie" or "tvShow"
+    universe : Universe
+        Universe
     user_agent : str
         User agent
 
@@ -359,7 +353,12 @@ def get_data(
     results += data.collection
     offset += len_data
 
-    str_el = "films" if universe == "movie" else "TV shows"
+    str_el = ""
+    match universe:
+        case Universe.MOVIE:
+            str_el = "films"
+        case Universe.TV:
+            str_el = "TV shows"
 
     with Progress() as progress:
         task = progress.add_task(
