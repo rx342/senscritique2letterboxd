@@ -153,7 +153,6 @@ def send_post(
     else:
         raise ValueError("`universe` is neither 'movie' nor 'tvShow'")
 
-    int_univ = 1 if universe == "movie" else 4
     url = f"https://www.senscritique.com/{user_prefs.username}/collection?universe={int_univ}"
 
     query = (
