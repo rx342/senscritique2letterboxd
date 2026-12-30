@@ -90,7 +90,7 @@ def get_review(review_url: str, user_agent: str) -> ParsedReview:
     content = soup.find("div", attrs={"data-testid": "review-content"})
     logger.debug(f"Review content: {content}")
 
-    return ParsedReview(title, content)
+    return ParsedReview(title=title, content=content)
 
 
 def process_review(review: ParsedReview) -> str:
@@ -445,7 +445,7 @@ def get_data_batch(
     collection = get_collection_from_post(d)
 
     if collection.num_total == 0:
-        return ParsedBatch(0, [])
+        return ParsedBatch(num_total=0, collection=[])
 
     items = []
     for p in collection.products:
@@ -466,11 +466,19 @@ def get_data_batch(
                 review_url = get_review_url_from_product(p)
                 review = process_review(get_review(review_url, user_agent))
 
-        items.append(ParsedMovie(title, year, rating, watched_date, review))
+        items.append(
+            ParsedMovie(
+                title=title,
+                year=year,
+                rating=rating,
+                watched_date=watched_date,
+                review=review,
+            )
+        )
 
     results = ParsedBatch(
-        collection.num_total,
-        items,
+        num_total=collection.num_total,
+        collection=items,
     )
     logger.debug(f"Batch processed: {results}")
 
