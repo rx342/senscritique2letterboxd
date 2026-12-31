@@ -579,29 +579,29 @@ def get_data(
     sleep(user_prefs.delay)
 
     num_total = data.num_total
-    len_data = len(data.collection)
+    collection_size = len(data.collection)
     results += data.collection
-    offset += len_data
+    offset += collection_size
 
-    str_el = ""
+    collection_type = ""
     match universe:
         case Universe.MOVIE:
-            str_el = "films"
+            collection_type = "films"
         case Universe.TV:
-            str_el = "TV shows"
+            collection_type = "TV shows"
 
     with Progress() as progress:
         task = progress.add_task(
-            f"Collecting [bold violet]{str_el}[/bold violet]",
+            f"Collecting [bold violet]{collection_type}[/bold violet]",
             total=num_total,
         )
         while offset < num_total:
             data = get_data_batch(user_prefs, universe, offset, user_agent)
             sleep(user_prefs.delay)
 
-            len_data = len(data.collection)
+            collection_size = len(data.collection)
             results += data.collection
-            offset += len_data
-            progress.update(task, advance=len_data)
+            offset += collection_size
+            progress.update(task, advance=collection_size)
 
     return results
