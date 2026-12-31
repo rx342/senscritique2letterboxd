@@ -59,4 +59,4 @@ def write_csv(path: Path, movies: list[ParsedMovie], limit: int = 1900):
 
                 logger.debug(f"Wrote into {output_path}")
 
-        logger.info(f"Export saved in {','.join([str(p) for p in output_paths])}")
+        logger.info(f"Export saved in {', '.join([str(p) for p in output_paths])}")
