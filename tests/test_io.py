@@ -38,8 +38,20 @@ def test_write_csv(tmpdir):
         with open(p, "r") as f:
             next(f)  # skip header
             for row in csv.reader(f, delimiter=","):
-                title, year, rating = row[:3]
-                result.append(ParsedMovie(title, int(year), int(rating)))
+                title, directors, year, rating = row[:4]
+                if directors:
+                    directors = directors.split(", ")
+                else:
+                    directors = []
+
+                result.append(
+                    ParsedMovie(
+                        title=title,
+                        year=int(year),
+                        rating=int(rating),
+                        directors=directors,
+                    )
+                )
 
         return result
 
@@ -51,7 +63,14 @@ def test_write_csv(tmpdir):
         limit = random.randint(1800, 2100)
 
         data = [
-            ParsedMovie(str(uuid4()), random.randint(0, 2019), random.randint(1, 10))
+            ParsedMovie(
+                title=str(uuid4()),
+                year=random.randint(0, 2019),
+                rating=random.randint(1, 10),
+                directors=[
+                    str(uuid4()).replace("-", " ") for _ in range(random.randint(0, 3))
+                ],
+            )
             for _ in range(num_entries)
         ]
         write_csv(output_path, data, limit)

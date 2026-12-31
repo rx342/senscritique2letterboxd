@@ -1,7 +1,7 @@
 import datetime as dt
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import sleep
 from typing import TypeAlias
 
@@ -35,6 +35,7 @@ class ParsedReview:
 @dataclass
 class ParsedMovie:
     title: str
+    directors: list[str] = field(default_factory=list)
     year: int | None = None
     rating: int | None = None
     watched_date: str | None = None
@@ -320,6 +321,26 @@ def get_title_from_product(p: RawProduct) -> str:
     return p["title"]
 
 
+def get_directors_from_product(p: RawProduct) -> list[str]:
+    """Get directors from product
+
+    Parameters
+    ----------
+    p : RawProduct
+        Product
+
+    Returns
+    -------
+    list[str]
+        List of directors full name
+
+    """
+    directors = p["directors"]
+    result = [director["name"] for director in directors]
+
+    return result
+
+
 def get_year_from_product(p: RawProduct) -> int | None:
     """Return the product release date year.
 
@@ -492,6 +513,7 @@ def get_data_batch(
     items = []
     for p in collection.products:
         title = get_title_from_product(p)
+        directors = get_directors_from_product(p) if universe == Universe.MOVIE else []
         year = get_year_from_product(p)
         rating = get_rating_from_product(p)
         watched_date = None
@@ -511,6 +533,7 @@ def get_data_batch(
         items.append(
             ParsedMovie(
                 title=title,
+                directors=directors,
                 year=year,
                 rating=rating,
                 watched_date=watched_date,

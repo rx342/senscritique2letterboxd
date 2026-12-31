@@ -23,7 +23,7 @@ def write_csv(path: Path, movies: list[ParsedMovie], limit: int = 1900):
 
     """
 
-    header = ["Title", "Year", "Rating10", "WatchedDate", "Review"]
+    header = ["Title", "Directors", "Year", "Rating10", "WatchedDate", "Review"]
 
     if movies:
         num_elements = len(movies)
@@ -49,6 +49,7 @@ def write_csv(path: Path, movies: list[ParsedMovie], limit: int = 1900):
                     writer.writerow(
                         {
                             "Title": movie.title,
+                            "Directors": ", ".join(movie.directors),
                             "Year": movie.year,
                             "Rating10": movie.rating,
                             "WatchedDate": movie.watched_date,
