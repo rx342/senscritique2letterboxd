@@ -23,13 +23,20 @@ def pretty_table(
     if movies:
         table = Table(title=f"{num_elements} last elements", show_header=True)
         table.add_column("Title")
+        table.add_column("Directors")
         table.add_column("Date")
         table.add_column("Rating")
         table.add_column("Watched")
         table.add_column("Review")
 
         for movie in movies[:num_elements]:
-            items = [movie.title, movie.year, movie.rating, movie.watched_date]
+            items = [
+                movie.title,
+                ", ".join(movie.directors),
+                movie.year,
+                movie.rating,
+                movie.watched_date,
+            ]
 
             short_review = None
             if movie.review:
