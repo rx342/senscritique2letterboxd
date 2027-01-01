@@ -101,6 +101,7 @@ def process_review(review: ParsedReview) -> str:
         - Convert `<br>` to newlines `\n`
         - Convert the title `<h1>` to bold `<b>`
         - Remove `rel` and `target` key for `<a href>`
+        - Remove `<spoiler>`
 
     Parameters
     ----------
@@ -126,6 +127,9 @@ def process_review(review: ParsedReview) -> str:
 
         for elem in review.content.find_all("a", href=True):
             del elem["rel"], elem["target"]
+
+        for elem in review.content.find_all("spoiler"):
+            elem.replace_with(f"{elem.contents[0]}")
 
         content = "".join(map(str, review.content.contents))
         result += f"\n\n{content}"

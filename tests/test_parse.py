@@ -11,10 +11,10 @@ def test_process_review():
     from s2l.libs.parse import process_review
 
     html = """<h1 data-testid="review-title">Whatever title that is</h1>
-    <div data-testid="review-content"><p>That is the first paragraph</p><br/><p>This is the second paragraph <a href="https://link.to.review" rel="noopener noreferrer" target="_blank">Lorem ipsum <strong>bold</strong>,</a> the sentence is finished. </p><br/><p>Last paragraph in <strong><em>strong italic</em></strong>). </p></div>
+    <div data-testid="review-content"><p>That is the first paragraph</p><br/><p>This is the second paragraph <a href="https://link.to.review" rel="noopener noreferrer" target="_blank">Lorem ipsum <strong>bold</strong>,</a> the sentence is <spoiler>spoiled here</spoiler>. </p><br/><p>Last <spoiler>paragraph</spoiler> in <strong><em>strong italic</em></strong>). </p></div>
     """
 
-    expected = '<b>Whatever title that is</b>\n\n<p>That is the first paragraph</p>\n\n<p>This is the second paragraph <a href="https://link.to.review">Lorem ipsum <strong>bold</strong>,</a> the sentence is finished. </p>\n\n<p>Last paragraph in <strong><em>strong italic</em></strong>). </p>'
+    expected = '<b>Whatever title that is</b>\n\n<p>That is the first paragraph</p>\n\n<p>This is the second paragraph <a href="https://link.to.review">Lorem ipsum <strong>bold</strong>,</a> the sentence is spoiled here. </p>\n\n<p>Last paragraph in <strong><em>strong italic</em></strong>). </p>'
 
     soup = BeautifulSoup(html, "html.parser")
     review = ParsedReview(
